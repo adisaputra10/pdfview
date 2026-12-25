@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paperbat PDF Studio</title>
+<meta name="description" content="Aplikasi desktop untuk membaca, menyunting, dan melindungi PDF, dengan chat AI opsional.">
+<link rel="icon" href="logo.png">
+<style>
+  :root { color-scheme: light dark; --bg:#fbfbfd; --card:#fff; --text:#16181d; --muted:#5b6170; --line:#e4e6ec; --accent:#c62f3b; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0f1115; --card:#171a21; --text:#eceef3; --muted:#9aa1b1; --line:#2a2f3a; --accent:#ff6b74; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--text); }
+  main { max-width:960px; margin:0 auto; padding:0 20px 64px; }
+  header { text-align:center; padding:56px 0 32px; }
+  header img { width:80px; height:80px; }
+  h1 { font-size:clamp(28px, 5vw, 44px); margin:12px 0 8px; line-height:1.2; }
+  h2 { font-size:24px; margin:48px 0 16px; }
+  h3 { font-size:17px; margin:0 0 6px; }
+  p { margin:0 0 12px; }
+  a { color:var(--accent); }
+  .lead { color:var(--muted); max-width:620px; margin:0 auto 24px; }
+  .btn { display:inline-block; padding:11px 22px; border-radius:999px; border:1px solid var(--accent); text-decoration:none; font-weight:600; margin:4px; }
+  .btn.primary { background:var(--accent); color:var(--bg); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; }
+  .card p { color:var(--muted); margin:0; font-size:15px; }
+  figure { margin:0 0 20px; }
+  figure img { width:100%; height:auto; border:1px solid var(--line); border-radius:12px; display:block; }
+  figcaption { color:var(--muted); font-size:14px; text-align:center; margin-top:8px; }
+  pre { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; overflow-x:auto; font-size:14px; }
+  footer { border-top:1px solid var(--line); margin-top:56px; padding-top:20px; color:var(--muted); font-size:14px; text-align:center; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="logo.png" alt="">
+    <h1>Paperbat PDF Studio</h1>
+    <p class="lead">Aplikasi desktop untuk membaca, menyunting, dan melindungi PDF. Dibuat dengan Rust. Alat PDF-nya bekerja di komputer Anda sendiri.</p>
+    <a class="btn primary" href="#pasang">Cara memasang</a>
+    <a class="btn" href="https://github.com/adisaputra10/pdfview">Kode sumber</a>
+  </header>
+
+  <figure>
+    <img src="images/paperbat-studio.png" alt="Tampilan Document Studio dengan halaman PDF dan daftar alat">
+    <figcaption>Document Studio</figcaption>
+  </figure>
+
+  <h2>Fitur</h2>
+  <div class="grid">
+    <div class="card"><h3>Sunting PDF</h3><p>Ubah teks dan gambar, gabungkan, pisahkan, susun halaman, isi formulir, dan redaksi.</p></div>
+    <div class="card"><h3>Ekspor</h3><p>Ubah PDF ke Word, Markdown, HTML, PNG, atau JPEG.</p></div>
+    <div class="card"><h3>Proteksi AES-256</h3><p>Kunci PDF dengan password.</p></div>
+    <div class="card"><h3>Proteksi pasca-kuantum</h3><p>ML-KEM-768 + X25519 dengan AES-256 untuk penerima tertentu. Hasilnya file <code>.pbq</code> yang hanya dibuka dengan Paperbat. Belum diaudit pihak independen.</p></div>
+    <div class="card"><h3>Chat AI (opsional)</h3><p>Tanya jawab per file atau banyak file, dengan Claude, Codex, atau server yang kompatibel dengan OpenAI. Teks dokumen dikirim ke layanan yang Anda pilih.</p></div>
+    <div class="card"><h3>Bantuan riset</h3><p>Ringkas latar belakang, metode, hasil, dan gap penelitian, atau susun draf review literatur. Periksa lagi hasilnya.</p></div>
+  </div>
+
+  <h2>Tampilan lain</h2>
+  <figure><img src="images/paperbat-home.png" alt="Halaman awal Paperbat" loading="lazy"><figcaption>Halaman awal</figcaption></figure>
+  <figure><img src="images/paperbat-organize.png" alt="Alat menyusun halaman" loading="lazy"><figcaption>Menyusun halaman</figcaption></figure>
+
+  <h2 id="pasang">Cara memasang</h2>
+  <p>Belum ada installer siap unduh di repo ini, jadi aplikasi dibangun dari kode sumber. Perlu <a href="https://rustup.rs">Rust</a> dan, di Windows, Visual Studio Build Tools.</p>
+<pre><code>git clone https://github.com/adisaputra10/pdfview
+cd pdfview
+rustup target add wasm32-unknown-unknown
+cargo install tauri-cli trunk --locked
+cd apps/desktop/src-tauri
+cargo tauri build</code></pre>
+
+  <footer>
+    Berbasis <a href="https://github.com/TargetZero1/paperbat">Paperbat</a> oleh Paperbat Contributors, lisensi MIT.
+  </footer>
+</main>
+</body>
+</html>
