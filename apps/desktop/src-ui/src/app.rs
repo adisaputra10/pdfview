@@ -30,7 +30,7 @@ fn file_name_of(path: &str) -> String {
     path.rsplit(['/', '\\']).next().unwrap_or(path).to_string()
 }
 
-/// Files Paperbat generated in temp folders. They are not a safe place to save to.
+/// Files pdfview generated in temp folders. They are not a safe place to save to.
 fn is_scratch_path(path: &str) -> bool {
     let name = file_name_of(path);
     path.contains("paperbat-session-")
@@ -1247,7 +1247,7 @@ pub fn App() -> impl IntoView {
                                     set_menu_open.set(false);
                                     request_quit.run(());
                                 }>
-                                    {move || i18n.t("menu.quit", "Quit Paperbat")}
+                                    {move || i18n.t("menu.quit", "Quit pdfview")}
                                 </button>
                             </div>
                         </Show>

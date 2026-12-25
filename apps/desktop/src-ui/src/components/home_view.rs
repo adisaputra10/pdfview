@@ -299,7 +299,7 @@ pub fn HomeView(
                     >
                         {svg_icon(IC_GRID, 15, "currentColor")}
                         <span>{move || i18n.t("nav.all_tools", "All tools")}</span>
-                        <span class="nav-item-badge">"34"</span>
+                        <span class="nav-item-badge">"35"</span>
                     </button>
                 </div>
 
@@ -662,7 +662,7 @@ pub fn HomeView(
                                 let subtitle = if is_starred_tab {
                                     i18n.t("home.empty_starred_sub", "Click the star icon on any recent document to pin it here for instant access.")
                                 } else {
-                                    i18n.t("home.empty_sub", "Open a local PDF with Ctrl+O, drag and drop files onto Paperbat, or try our built-in sample PDF.")
+                                    i18n.t("home.empty_sub", "Open a local PDF with Ctrl+O, drag and drop files onto pdfview, or try our built-in sample PDF.")
                                 };
                                 return view! {
                                     <div class="recent-empty-drop">

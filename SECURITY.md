@@ -24,9 +24,13 @@ Paperbat is built for sensitive documents — contracts, tax filings, medical re
 
 Please **do not** open a public GitHub issue for security vulnerabilities.
 
-Instead, report vulnerabilities privately via **GitHub Security Advisories** on `TargetZero1/paperbat` (**Security → Advisories → Report a vulnerability**). Include:
+Instead, report vulnerabilities privately via **GitHub Security Advisories** on `adisaputra10/pdfview` (**Security → Advisories → Report a vulnerability**). Include:
 1. Affected component (`pdf-core`, `paperbat-cli`, `mcp`, or `paperbat-desktop`) and version.
 2. Minimal reproduction steps or sample malformed PDF.
 3. Expected vs. observed impact.
 
 We aim to acknowledge reports within 48 hours and ship a patched release as quickly as possible.
+
+## Network use
+
+PDF tools work locally. The optional AI chat and research features send document text to the service you choose (Claude, Codex, or an OpenAI-compatible server). Post-quantum protection (`.pbq`) has not been independently audited.

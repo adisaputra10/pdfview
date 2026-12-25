@@ -1,184 +1,74 @@
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/TargetZero1/paperbat/main/docs/wordmark.png">
-    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/TargetZero1/paperbat/main/docs/wordmark.png">
-    <img src="https://raw.githubusercontent.com/TargetZero1/paperbat/main/docs/wordmark.png" alt="Paperbat — Pure-Rust Offline PDF Studio, CLI &amp; 22-Tool MCP" width="760">
-  </picture>
-</p>
+<p align="center"><img src="docs/logo.png" alt="Logo pdfview" width="96"></p>
 
-<p align="center"><b>Free, 100% offline Adobe Acrobat alternative — Desktop PDF Studio, CLI &amp; 22-Tool MCP Server in pure Rust.</b></p>
+<h1 align="center">pdfview</h1>
 
-<p align="center">
-  <a href="https://github.com/TargetZero1/paperbat/releases/latest"><img src="https://img.shields.io/github/v/release/TargetZero1/paperbat?color=e5484d&amp;label=release" alt="Release"></a>
-  <img src="https://img.shields.io/badge/unsafe_code-forbid-34d399" alt="forbid(unsafe_code)">
-  <img src="https://img.shields.io/badge/100%25%20offline-zero%20telemetry-22c55e" alt="100% Offline, Zero Telemetry">
-  <img src="https://img.shields.io/badge/Rust-2024%20Edition-e05a3a" alt="Rust 2024">
-  <img src="https://img.shields.io/badge/Windows%20Installer-4.63%20MB-38bdf8" alt="4.63 MB Installer">
-  <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT License">
-</p>
+<p align="center"><b>PDF studio desktop dengan proteksi post-quantum (PQC), chat AI, dan server MCP. Ditulis dengan Rust.</b></p>
 
-<p align="center">
-  <a href="#why-paperbat">Why Paperbat</a> ·
-  <a href="#desktop-studio">Screenshots</a> ·
-  <a href="#speed--footprint">Benchmarks</a> ·
-  <a href="#install">Install</a> ·
-  <a href="#tools">34 Tools &amp; 22 MCP Tools</a> ·
-  <a href="#security--sandboxing">Security</a> ·
-  <a href="#cli-quick-reference-30-subcommands">CLI</a> ·
-  <a href="#architecture">Architecture</a>
-</p>
+<p align="center"><a href="https://adisaputra10.github.io/pdfview/">Halaman web</a> · <a href="#proteksi-post-quantum-pqc">PQC</a> · <a href="#fitur">Fitur</a> · <a href="#pasang">Pasang</a> · <a href="#server-mcp">MCP</a> · <a href="#cli">CLI</a></p>
 
-<br>
+![Halaman awal pdfview](docs/images/pdfview-home.png)
 
-<p align="center">
-  <img src="https://raw.githubusercontent.com/TargetZero1/paperbat/main/docs/images/paperbat-home.png" alt="Paperbat Home Dashboard — Coral-crimson hero banner, Suggested Tools, pure-Rust Template Gallery, and Starred Recent Files" width="100%">
-  <br>
-  <sub>Paperbat Home Dashboard — instant offline templates, quick tools, PDF Spaces, and recent documents.</sub>
-</p>
+## Proteksi post-quantum (PQC)
 
----
+Lindungi PDF untuk penerima tertentu dengan **ML-KEM-768** (FIPS 203) digabung **X25519**; isinya dienkripsi dengan **AES-256-GCM**.
 
-<table>
-<tr>
-<td width="33%" valign="top">
+1. Penerima membuka **Protect PDF (PQC)** lalu **Buat kunci**: `.pbqkey` (privat, dilindungi password) dan `.pbqpub` (boleh dibagikan).
+2. Pengirim memilih PDF dan `.pbqpub` penerima, mencocokkan sidik jarinya, lalu menyimpan file `.pbq`.
+3. Penerima membuka `.pbq` di pdfview dengan kunci privat dan passwordnya.
 
-### True In-Place Editing
-Edit, re-color, bold, resize, move, or delete **existing PDF text and embedded images** directly inside the PDF content stream — never fake white-rectangle coverups. Includes document-wide Find &amp; Replace and instant live Undo/Redo.
+![Protect PDF (PQC)](docs/images/pdfview-pqc.png)
 
-</td>
-<td width="33%" valign="top">
+> Kunci atau password yang hilang tidak bisa dipulihkan. File `.pbq` hanya bisa dibuka pdfview. Implementasi ini belum diaudit pihak independen.
 
-### Complete Production Suite
-Not just a viewer: pure-Rust **Word (`.docx`), Markdown &amp; HTML export**, **0–100 Print Preflight audits**, **pixel + text visual diff**, **Bates numbering**, image-aware compression, `/SMask` signatures, AES-256 encryption, redaction, and AcroForms.
+Proteksi PDF dengan password (AES-256) tetap tersedia.
 
-</td>
-<td width="33%" valign="top">
+## Fitur
 
-### Humans &amp; AI Agents
-One `#![forbid(unsafe_code)]` Rust engine powers the **4.63 MB** Tauri 2 + pure-Rust Leptos WASM Desktop Studio (with Windows System Tray, pinch-to-zoom, Presentation Mode &amp; PDF Spaces), a **30-command CLI**, and a built-in **22-tool stdio MCP server** — 100% offline, zero accounts, zero telemetry.
+- **Sunting PDF:** ubah teks dan gambar, komentar, sorot, stempel, watermark, redaksi.
+- **Susun:** gabung, pisah, putar, urutkan, potong, kompres, nomor halaman dan Bates.
+- **Ekspor:** Word, Markdown, HTML, PNG, JPEG.
+- **Tanda tangan:** gambar atau ketik, simpan (maksimal 8), pakai lagi. Ini tanda tangan gambar, bukan tanda tangan digital, dan disimpan tanpa enkripsi.
+- **Chat AI (opsional):** tanya jawab per file, banyak file, atau folder, dengan Claude, Codex, atau server yang kompatibel dengan OpenAI. Teks dokumen dikirim ke layanan yang Anda pilih. API key disimpan di Windows Credential Manager.
+- **Bantuan riset:** latar belakang, metode, hasil, gap penelitian, serta draf SLR, scoping review, atau review. Periksa lagi hasilnya.
 
-</td>
-</tr>
-</table>
+Alat PDF bekerja di komputer Anda. Hanya Chat AI dan bantuan riset yang mengirim teks ke luar.
 
----
+| Document Studio | Chat AI |
+| :---: | :---: |
+| ![Document Studio](docs/images/pdfview-studio.png) | ![Chat AI](docs/images/pdfview-chat.png) |
+| **Tanda tangan tersimpan** | **Susun halaman** |
+| ![Tanda tangan](docs/images/pdfview-signature.png) | ![Susun halaman](docs/images/pdfview-organize.png) |
 
-## Why Paperbat
+![Semua alat](docs/images/pdfview-alltools.png)
 
-Most free PDF apps stop at viewing, merging, and simple annotations — leaving real document editing, office conversion, print preflight, visual redlining, and legal Bates workflows locked behind $20+/month subscriptions or risky cloud upload websites. **Paperbat ships the entire production workflow offline on day one:**
+## Pasang
 
-- **Direct content-stream text &amp; image editing**: click existing text spans on any page to modify copy, font weight, color, size, or position directly in the PDF operators, or click embedded image XObjects to swap or remove them cleanly.
-- **Zero-dependency Office &amp; Web export (`15–17 ms`)**: convert PDFs directly to valid Office Open XML **Word (`.docx`)**, clean page-headed **Markdown (`.md`)**, standalone **HTML5 (`.html`)**, or **150 DPI PNG/JPEG** in pure Rust — no LibreOffice, no Python, no cloud API.
-- **Automated Print &amp; Archival Preflight (`0–100` score)**: audit unembedded fonts, low-resolution images, metadata leaks, encryption flags, and page-size mismatches from the Desktop UI, CI scripts (`--json`), or AI agents (`pdf_preflight`).
-- **Visual Pixel + Text Compare (Redline Diff)**: compare two revisions side-by-side to get an exact `% pixels changed` metric, added/removed text lines, and a magenta visual-diff PNG overlay — natively inspectable by vision-capable AI models over MCP.
-- **Legal, Office &amp; Multi-Document Workflows**: sequential **Bates numbering** (`EXH-000001`), headers/footers/page numbers, `/CropBox` margin cropping, image-downsampling compression (`light` / `balanced` / `extreme`), **PDF Spaces** (*"Work across files"* with cross-file search), 4 built-in pure-Rust templates, and **14.6 ms offline extractive summaries** with zero API keys.
-- **Strict memory safety (`#![forbid(unsafe_code)]`)**: `crates/pdf-core` forbids `unsafe` at compile time, combining pure-Rust `hayro` rasterization (embedded fonts &amp; CMaps) and `lopdf` structural editing with zero C/C++ PDFium or Poppler DLLs.
-
----
-
-## Desktop Studio
-
-Every screenshot below is captured directly from Paperbat's real **Tauri 2 + pure-Rust Leptos WASM** UI (zero TypeScript, zero Node.js) rendering PDFs with the pure-Rust `hayro` engine (reproducible via [`docs/capture_screenshots.py`](docs/capture_screenshots.py)).
-
-<p align="center">
-  <img src="https://raw.githubusercontent.com/TargetZero1/paperbat/main/docs/images/paperbat-studio.png" alt="Paperbat Document Studio showing a rendered PDF page, All Tools sidebar, floating Quick Action rail, and live 95/100 Print Preflight Audit" width="100%">
-  <br>
-  <sub>Multi-tab Document Studio with pure-Rust rendering, floating Quick Action rail, and live 0–100 Print &amp; Archival Preflight Audit.</sub>
-</p>
-
-<table>
-<tr>
-<td width="50%"><img src="https://raw.githubusercontent.com/TargetZero1/paperbat/main/docs/images/paperbat-organize.png" alt="Organize Pages Grid showing 6 page cards, multi-select glow, inline blank page insertion, and bulk actions"></td>
-<td width="50%"><img src="https://raw.githubusercontent.com/TargetZero1/paperbat/main/docs/images/paperbat-alltools-light.png" alt="All Tools directory in Light Paper theme showing 34 categorized offline PDF tools with instant search"></td>
-</tr>
-<tr>
-<td align="center"><sub>Organize Pages Grid — multi-select, drag-to-reorder, rotate, duplicate &amp; extract</sub></td>
-<td align="center"><sub>Light Paper Theme — searchable 34-tool directory (100% free &amp; offline)</sub></td>
-</tr>
-</table>
-
----
-
-## Speed &amp; Footprint
-
-<p align="center">
-  <img src="https://raw.githubusercontent.com/TargetZero1/paperbat/main/docs/speed.gif" width="760" alt="Paperbat pure-Rust PDF benchmarks: 14.6 ms summary, 15.9 ms Markdown export, 16.5 ms inspect and preflight, 17.3 ms Word docx export, 18.4 ms compress, 20.6 ms AES-256 encrypt, 22.1 ms merge, 34.6 ms 150 DPI PNG render">
-</p>
-
-Measured end-to-end (full CLI process launch + PDF parse + output write, median of 3 runs after 1 warm-up) on Windows 11 x64 (`--release`, `lto = "thin"`, `strip = "symbols"`). Reproduce on your own machine with [`docs/bench.ps1`](docs/bench.ps1); the chart is drawn by [`docs/speed_chart.py`](docs/speed_chart.py).
-
-| Artifact / Operation | Paperbat v1.1.2 (Measured) | Notes |
-| :--- | :---: | :--- |
-| **Windows NSIS Installer (`.exe`)** | **4.63 MB** | Includes `.pdf` file association + System Tray |
-| **Windows MSI Installer (`.msi`)** | **6.25 MB** | Standard Windows Installer package |
-| **Standalone CLI + 22-Tool MCP (`.exe`)** | **7.62 MB** | Single binary with embedded fonts &amp; CMaps |
-| **Portable Desktop App (`.exe`)** | **11.45 MB** | Zero-install standalone Tauri 2 + Leptos WASM executable |
-| **Offline extractive summary (10 pages)** | **14.6 ms** | Pure-Rust TF scoring, zero API keys |
-| **Export 10-page PDF → Markdown (`.md`)** | **15.9 ms** | Clean page-headed Markdown |
-| **Inspect / Preflight print audit (10 pages)** | **16.5 ms** | Fonts, low-res images, encryption, 0–100 score |
-| **Export 10-page PDF → Word (`.docx`)** | **17.3 ms** | Pure-Rust OOXML ZIP generator |
-| **Compress / AES-256 Encrypt (10 pages)** | **18.4 / 20.6 ms** | JPEG downsampling + `save_modern` / PDF 2.0 AES-256 |
-| **Merge 15 pages (10 + 5 PDFs)** | **22.1 ms** | Full page-tree &amp; resource preservation |
-| **Render page to 150 DPI PNG (`hayro`)** | **34.6 ms** | 100% pure-Rust CPU rasterizer |
-
----
-
-## Install
-
-### Desktop App &amp; CLI (Windows x64)
-
-Download directly from [**GitHub Releases (`v1.1.3`)**](https://github.com/TargetZero1/paperbat/releases/latest) — every release includes `SHA256SUMS.txt`:
-
-| Package | Size | Best For |
-| :--- | :---: | :--- |
-| **`Paperbat_1.1.3_x64-setup.exe`** | **4.63 MB** | Recommended Windows installer (`.pdf` association, Start Menu, System Tray) |
-| **`Paperbat_1.1.3_x64_en-US.msi`** | **6.26 MB** | Enterprise / standard MSI deployment |
-| **`Paperbat-Portable.exe`** | **11.45 MB** | Zero-install standalone desktop executable (run from USB or any folder) |
-| **`paperbat-cli.exe`** | **7.62 MB** | Standalone CLI + 22-tool MCP server for terminals, CI, and AI agents |
-
-Verify your download against `SHA256SUMS.txt` in PowerShell:
-
-```powershell
-Get-FileHash .\Paperbat_1.1.3_x64-setup.exe -Algorithm SHA256
-```
-
-### AI Agents (22-Tool Stdio MCP Server)
-
-Paperbat's MCP server is strictly **opt-in**, binds **no network ports**, and runs over stdin/stdout only while invoked by your agent.
-
-**Claude Code (sandboxed to specific folders):**
+Belum ada installer siap unduh, jadi bangun dari kode sumber. Perlu [Rust](https://rustup.rs) 1.92+ dan, di Windows, Visual Studio Build Tools.
 
 ```sh
-claude mcp add --scope user pdfview -- /path/to/pdfview.exe mcp --read-root /path/to/pdfs --write-root /path/to/pdfs/out
+git clone https://github.com/adisaputra10/pdfview
+cd pdfview
+rustup target add wasm32-unknown-unknown
+cargo install tauri-cli trunk --locked
+cd apps/desktop/src-tauri
+cargo tauri build
 ```
 
-**Claude Desktop, Cursor, Codex, or Antigravity (sandboxed):**
+CLI dan server MCP saja (jalankan dari folder utama):
 
-```json
-{
-  "mcpServers": {
-    "pdfview": {
-      "command": "/path/to/pdfview.exe",
-      "args": [
-        "mcp",
-        "--read-root", "/path/to/pdfs",
-        "--write-root", "/path/to/pdfs/out"
-      ]
-    }
-  }
-}
+```sh
+cargo build --release -p paperbat-cli    # hasil: target/release/pdfview
 ```
 
----
+Chat dengan Claude memakai CLI [`ant`](https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart) (perlu akun Claude Console dengan kredit API) atau API key. Codex memakai CLI `codex`.
 
-## Security &amp; Sandboxing
+## Server MCP
 
-Paperbat is engineered for sensitive documents — contracts, tax filings, medical forms, and IDs. See [`SECURITY.md`](SECURITY.md) for the full security policy.
+Berjalan lewat stdin/stdout saat dipanggil asisten AI Anda, tanpa membuka port.
 
-- **Workspace-wide `#![forbid(unsafe_code)]`**: enforced at compile time across `pdf-core`, `paperbat-cli`, and `paperbat-desktop`, with zero C/C++ PDFium or Poppler DLLs.
-- **Hardened release builds**: compiled with `overflow-checks = true`, `lto = "fat"`, `strip = true`, `panic = "abort"`, and `--remap-path-prefix` so local build paths, debug symbols, and unwind tables are stripped from shipped binaries.
-- **Zero-network Desktop CSP &amp; session hygiene**: strict offline Tauri 2 Content Security Policy (`connect-src 'self' ipc: http://ipc.localhost`, `script-src 'self' 'wasm-unsafe-eval'`, `object-src 'none'` — blocks 100% of external network hosts while loading the local bundled WASM UI), pure-Rust WebAssembly UI (zero npm/JS dependencies), atomic `.pdf` saves (write temp + rename), and automatic cleanup of per-PID session temp directories on exit.
-- **Opt-in MCP Access Gating**: `pdfview mcp` opens zero network ports and supports strict agent containment:
+```sh
+claude mcp add --scope user pdfview -- /path/to/pdfview mcp --read-root /path/to/pdfs --write-root /path/to/pdfs/out
+```
 
 | Flag | Default | Purpose |
 | :--- | :---: | :--- |
@@ -187,31 +77,6 @@ Paperbat is engineered for sensitive documents — contracts, tax filings, medic
 | `--read-only` | `false` | Hides and blocks all 14 mutating/exporting tools (inspection only) |
 | `--max-file-mb <N>` | `100` | Rejects oversized hostile files before parsing into memory |
 
-### Build CLI from Source (Windows / macOS / Linux)
-
-```sh
-git clone https://github.com/TargetZero1/paperbat.git
-cd paperbat
-cargo build --release -p paperbat-cli
-```
-
----
-
-## Tools
-
-### Desktop Studio (34 Free Offline Tools)
-
-| Category | Capabilities |
-| :--- | :--- |
-| **In-Place Editing** | Click existing PDF text to edit, re-color, bold, resize, move, or delete directly in the content stream · Find &amp; Replace across PDF · Click embedded images to replace or delete in place · Insert new PNG/JPEG/WebP image onto page |
-| **Annotations &amp; Markup** | Sticky Note comments (`/Annot /Subtype /Text`) · Translucent Highlights (`/ExtGState`) · Freehand Vector Ink drawing · Add Text · Bordered Stamps (`APPROVED`, `CONFIDENTIAL`, `DRAFT`, `PAID`) · Diagonal Watermarks |
-| **Create &amp; Convert** | Export PDF → Editable **Word (`.docx`)**, **Markdown (`.md`)**, **HTML (`.html`)**, **PNG (150 DPI)**, **JPEG (150 DPI)**, Plain Text · Images → PDF · 4 pure-Rust offline Templates (`Invoice`, `Resume`, `Meeting Notes`, `Event Flyer`) |
-| **Organize &amp; Assemble** | Full-screen drag-and-drop **Organize Pages Grid** (multi-select, bulk rotate CCW/CW, duplicate, delete, insert blank A4, extract selected) · Combine/Merge PDFs · Split ranges (`1-3, 5`) · Burst every N pages · Compress (`light` / `balanced` / `extreme`) · Crop margins (`/CropBox`) · Headers, Footers, Page Numbers &amp; **Bates Numbering** |
-| **Sign &amp; Secure** | **Draw + Type Signature Studio** (native PDF `/SMask` soft-mask transparency) · Interactive **AcroForm Field Filler** · **PDF 2.0 AES-256 Encryption** · Unlock PDF · **True Content-Stream Redaction** (permanently strips underlying text, images &amp; annotations) · **Sanitize Metadata** (`/Info` + XMP) |
-| **Review &amp; Inspect** | **Visual Compare** (pixel-by-pixel magenta diff + text line diff) · **Preflight Print Audit** (0–100 score, font embedding &amp; low-res image checks) · **Bookmarks / Outline** viewer · Cross-file **PDF Spaces** search · **Offline Quick Summary** |
-
-### 22 MCP Tools (`pdfview mcp`)
-
 | Group | Tool Names |
 | :--- | :--- |
 | **Read &amp; Inspect** | `pdf_inspect` `pdf_extract_text` `pdf_render_page` *(returns base64 PNG)* `pdf_bookmarks` `pdf_summary` `pdf_preflight` `pdf_compare` *(returns diff JSON + visual diff PNG)* |
@@ -219,7 +84,7 @@ cargo build --release -p paperbat-cli
 | **Forms &amp; Privacy** | `pdf_list_forms` `pdf_fill_forms` `pdf_sanitize` |
 | **Create &amp; Export** | `pdf_from_images` `pdf_export_docx` `pdf_export_md` `pdf_export_html` |
 
-### CLI Quick Reference (30 Subcommands)
+## CLI
 
 ```sh
 pdfview sample -o demo.pdf --pages 10                     # Generate a test PDF
@@ -254,108 +119,10 @@ pdfview fill-forms form.pdf --field Name=Alice -o out.pdf # Fill AcroForm fields
 pdfview mcp                                               # Start JSON-RPC 2.0 stdio MCP server
 ```
 
----
+## Keamanan
 
-## Acrobat Keyboard Shortcuts &amp; Windows Integration
+Lihat [SECURITY.md](SECURITY.md).
 
-Paperbat mirrors standard Adobe Acrobat navigation and native Windows desktop ergonomics:
+## Lisensi dan asal
 
-| Shortcut | Action | Shortcut | Action |
-| :--- | :--- | :--- | :--- |
-| `Ctrl+K` | Command Palette (34 tools) | `Ctrl+Z` / `Ctrl+Y` | Live Undo / Redo |
-| `Ctrl+O` | Open PDF | `Ctrl+F` | Search text in document |
-| `Ctrl+S` / `Ctrl+Shift+S` | Save / Save As | `Ctrl+F` | Search text in document |
-| `Ctrl+=` / `Ctrl+-` / `Ctrl+0` | Zoom In / Out / Fit | `Ctrl+Shift+Plus` / `Minus` | Rotate page CW / CCW |
-| `V` / `H` | Select / Hand Pan | `T` / `U` / `S` / `D` | Text / Highlight / Sticky Note / Draw |
-| `←` / `→` or `PgUp` / `PgDn` | Previous / Next page | `Home` / `End` | First / Last page |
-| `Ctrl+W` | Close active tab | `?` | Open Shortcuts Cheat Sheet |
-
-- **100% Pure-Rust UI + 10 Languages + Crash Recovery**: built with **Leptos WASM + Tauri 2** (zero TypeScript, zero Node.js, zero `node_modules`), instant 10-language switcher (EN, ID, ES, DE, FR, JA, ZH, PT, RU, IT), and automatic session recovery after unexpected close.
-- **Lingering Windows System Tray**: closing the window minimizes Paperbat to the system tray for instant relaunch, with right-click quick actions (**Open Paperbat**, **Open PDF...**, **New Sample PDF**, **Quit**).
-- **Single-instance `.pdf` file association**: double-clicking any `.pdf` in Windows Explorer opens it directly as a new tab inside your running Paperbat window.
-- **Dual Themes + Night Paper Mode**: instant toggle between **Dark Studio** and **Light Paper** themes, plus one-click Document Paper Invert for late-night reading.
-- **Native OS Drag-and-Drop**: drop any `.pdf` to open it, or drop `.png`/`.jpg`/`.webp` images to convert them straight into a PDF.
-
----
-
-## Architecture
-
-One shared `#![forbid(unsafe_code)]` Rust crate powers every surface — Desktop, CLI, and MCP — so rendering, edits, and exports stay 100% consistent across human and agent workflows.
-
-```mermaid
-flowchart LR
-    subgraph Surfaces
-        UI["Desktop Studio<br/>(Tauri 2 + Pure-Rust Leptos WASM)"]
-        CLI["paperbat CLI<br/>(30 subcommands)"]
-        MCP["MCP Server<br/>(22 stdio JSON-RPC tools)"]
-    end
-
-    subgraph Core["crates/pdf-core — #![forbid(unsafe_code)]"]
-        R["hayro 0.10<br/>Pure-Rust Rasterizer<br/>(embedded fonts + CMaps)"]
-        E["lopdf 0.48<br/>In-Place Content Stream,<br/>AES-256, Forms, /SMask"]
-        X["Exporters &amp; Pro Tools<br/>OOXML .docx, .md, .html,<br/>Visual Diff, Preflight, Summary"]
-    end
-
-    UI --> Core
-    CLI --> Core
-    MCP --> Core
-```
-
-```text
-paperbat/
-├── crates/pdf-core/           # Shared pure-Rust PDF engine (#![forbid(unsafe_code)])
-├── apps/cli/                  # Single-binary `paperbat` CLI + 22-tool stdio MCP server
-├── apps/desktop/src-ui/       # 100% Pure-Rust Leptos WASM frontend (zero TypeScript/Node)
-├── apps/desktop/src-tauri/    # Tauri 2.0 native Windows/macOS/Linux shell + System Tray
-├── docs/                      # Reproducible bench.ps1, speed_chart.py, brand assets
-└── .github/workflows/         # CI & multi-OS Release workflow
-```
-
----
-
-## Build &amp; Test
-
-Requires **Rust 1.92+** (Edition 2024) — **zero Node.js or npm required**.
-
-```sh
-# Format, lint, and run all pure-Rust engine + CLI integration tests
-cargo fmt --all -- --check
-cargo clippy --workspace --all-targets -- -D warnings
-cargo test -p pdf-core -p paperbat-cli
-
-# Build or run the pure-Rust Tauri 2 + Leptos WASM desktop studio
-rustup target add wasm32-unknown-unknown
-cargo install trunk tauri-cli
-cd apps/desktop/src-tauri
-cargo tauri dev       # Live desktop development (Trunk + Tauri 2)
-cargo tauri build     # Build native release installers (.exe / .msi / .dmg / .AppImage)
-```
-
----
-
-## Roadmap
-
-- **v1.1**: Offline OCR for scanned PDFs (`ocrs` / optional Tesseract engine), automated macOS `.dmg` &amp; Linux `.AppImage` / `.deb` release builds, PKCS#7 / X.509 cryptographic digital signatures, and Windows Explorer right-click context menu integration.
-- **v1.2**: Table-aware Excel (`.xlsx`) export, batch multi-document CLI pipeline mode, and custom vector stamp templates.
-
-See [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`CHANGELOG.md`](CHANGELOG.md) to get involved.
-
----
-
-## Star History
-
-<a href="https://star-history.com/#TargetZero1/paperbat&Date">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=TargetZero1/paperbat&type=Date&theme=dark">
-    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=TargetZero1/paperbat&type=Date">
-    <img alt="Star history chart" src="https://api.star-history.com/svg?repos=TargetZero1/paperbat&type=Date" width="600">
-  </picture>
-</a>
-
----
-
-## License
-
-MIT — see [LICENSE](LICENSE).
-
-Not affiliated with Adobe Inc. Adobe and Acrobat are registered trademarks of Adobe Inc.
+MIT, lihat [LICENSE](LICENSE). pdfview adalah turunan dari [Paperbat](https://github.com/TargetZero1/paperbat) oleh Paperbat Contributors. Tidak berafiliasi dengan Adobe.

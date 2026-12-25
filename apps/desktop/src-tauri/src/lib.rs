@@ -1029,14 +1029,14 @@ pub fn run() {
         }))
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
-            let show_item = MenuItem::with_id(app, "show", "Open Paperbat", true, None::<&str>)?;
+            let show_item = MenuItem::with_id(app, "show", "Open pdfview", true, None::<&str>)?;
             let open_item = MenuItem::with_id(app, "open_pdf", "Open PDF…", true, None::<&str>)?;
             let combine_item =
                 MenuItem::with_id(app, "combine_pdfs", "Combine PDFs…", true, None::<&str>)?;
             let images_item =
                 MenuItem::with_id(app, "images_to_pdf", "Images → PDF…", true, None::<&str>)?;
             let sep = PredefinedMenuItem::separator(app)?;
-            let quit_item = MenuItem::with_id(app, "quit", "Quit Paperbat", true, None::<&str>)?;
+            let quit_item = MenuItem::with_id(app, "quit", "Quit pdfview", true, None::<&str>)?;
             let tray_menu = Menu::with_items(
                 app,
                 &[
@@ -1051,7 +1051,7 @@ pub fn run() {
             )?;
 
             let mut tray_builder = TrayIconBuilder::new()
-                .tooltip("Paperbat — Free Offline PDF Studio (Click to open)")
+                .tooltip("pdfview — Free Offline PDF Studio (Click to open)")
                 .menu(&tray_menu)
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| match event.id().as_ref() {
@@ -1182,5 +1182,5 @@ pub fn run() {
             cmd_create_sample_pdf,
         ])
         .run(tauri::generate_context!())
-        .expect("error while running Paperbat desktop application");
+        .expect("error while running pdfview desktop application");
 }

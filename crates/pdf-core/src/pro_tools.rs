@@ -191,7 +191,7 @@ pub fn add_sticky_note(
         "Subtype" => "Text",
         "Rect" => vec![ax.min(bx).into(), ay.min(by).into(), ax.max(bx).into(), ay.max(by).into()],
         "Contents" => lopdf::text_string(comment),
-        "T" => lopdf::text_string(if author.trim().is_empty() { "Paperbat" } else { author }),
+        "T" => lopdf::text_string(if author.trim().is_empty() { "pdfview" } else { author }),
         "Name" => "Comment",
         "C" => vec![1.0.into(), 0.82.into(), 0.12.into()],
     });
@@ -792,7 +792,7 @@ pub fn create_template_pdf(kind: TemplateKind, output: &Path) -> Result<()> {
                     false,
                 ),
                 (
-                    "Free Admission — Edit this flyer directly inside Paperbat!",
+                    "Free Admission — Edit this flyer directly inside pdfview!",
                     510.0,
                     true,
                 ),
@@ -855,7 +855,7 @@ pub fn create_template_pdf(kind: TemplateKind, output: &Path) -> Result<()> {
     );
     let info_id = doc.add_object(dictionary! {
         "Title" => lopdf::text_string(title),
-        "Creator" => Object::string_literal("Paperbat Template Studio"),
+        "Creator" => Object::string_literal("pdfview Template Studio"),
     });
     let catalog_id = doc.add_object(dictionary! {
         "Type" => "Catalog",

@@ -202,7 +202,7 @@ fn read_public(public: &str) -> Result<(PublicFile, Vec<u8>, [u8; 32])> {
     let file: PublicFile = serde_json::from_str(public)
         .ok()
         .filter(|f: &PublicFile| f.format == PUBLIC_FORMAT)
-        .ok_or("This is not a Paperbat public key")?;
+        .ok_or("This is not a pdfview public key")?;
     let mlkem = STANDARD
         .decode(&file.mlkem)
         .map_err(|_| "The public key is damaged")?;
@@ -260,7 +260,7 @@ pub fn seal(plain: &[u8], public: &str) -> Result<Vec<u8>> {
 
 /// Decrypt a `.pbq` file with the recipient's private key file and password.
 pub fn open(sealed: &[u8], private: &str, password: &str) -> Result<Vec<u8>> {
-    let not_sealed = || "This is not a Paperbat .pbq file".to_string();
+    let not_sealed = || "This is not a pdfview .pbq file".to_string();
     if sealed.get(..4) != Some(MAGIC.as_slice()) {
         return Err(not_sealed());
     }
@@ -281,7 +281,7 @@ pub fn open(sealed: &[u8], private: &str, password: &str) -> Result<Vec<u8>> {
     let file: PrivateFile = serde_json::from_str(private)
         .ok()
         .filter(|f: &PrivateFile| f.format == PRIVATE_FORMAT)
-        .ok_or("This is not a Paperbat private key")?;
+        .ok_or("This is not a pdfview private key")?;
     let aad = format!("{PRIVATE_FORMAT}\n{}", file.name);
     let secret = STANDARD
         .decode(&file.secret)

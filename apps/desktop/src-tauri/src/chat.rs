@@ -2,7 +2,7 @@
 //! OpenAI-compatible server.
 //!
 //! Passages are cached as JSON Lines in the session temp folder, which is removed
-//! when Paperbat quits. The model gets text only and no tools, so it cannot
+//! when pdfview quits. The model gets text only and no tools, so it cannot
 //! change anything.
 
 use super::codex;
@@ -227,7 +227,7 @@ fn answer(
     }
     if passages.is_empty() {
         return Err(
-            "No readable text in these documents (scanned pages need OCR, which Paperbat lacks)"
+            "No readable text in these documents (scanned pages need OCR, which pdfview lacks)"
                 .to_string(),
         );
     }

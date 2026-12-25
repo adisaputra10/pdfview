@@ -185,7 +185,7 @@ fn study(model: &Model, kind: &str, path: &str, name: &str) -> Result<String, St
     let chunks = load_chunks(path)?;
     if chunks.is_empty() {
         return Err(format!(
-            "{name}: no readable text (scanned pages need OCR, which Paperbat lacks)"
+            "{name}: no readable text (scanned pages need OCR, which pdfview lacks)"
         ));
     }
 

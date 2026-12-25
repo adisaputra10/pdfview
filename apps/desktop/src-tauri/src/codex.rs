@@ -1,5 +1,5 @@
 //! ChatGPT sign-in through OpenAI's Codex program, installed by the user. Codex
-//! keeps the credential; Paperbat passes it text and reads back the reply.
+//! keeps the credential; pdfview passes it text and reads back the reply.
 //!
 //! Codex is an agent, so every tool is switched off and it runs in an empty
 //! folder: the model must only see the text it is given.

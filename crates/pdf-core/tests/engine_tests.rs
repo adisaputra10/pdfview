@@ -35,11 +35,11 @@ fn end_to_end_pdf_pipeline() {
     // 1. Inspect
     let meta = inspect_pdf(&a).unwrap();
     assert_eq!(meta.page_count, 2);
-    assert_eq!(meta.title.as_deref(), Some("Paperbat Sample Document"));
+    assert_eq!(meta.title.as_deref(), Some("pdfview Sample Document"));
 
     // 2. Text extraction
     let text = extract_text(&a, Some(&[1])).unwrap();
-    assert!(text.contains("Paperbat Sample"), "extracted text: {text}");
+    assert!(text.contains("pdfview Sample"), "extracted text: {text}");
 
     // 3. Render via pure-Rust hayro
     let rendered = render_page_png(&a, 1, 1.0).unwrap();
@@ -122,7 +122,7 @@ fn end_to_end_pdf_pipeline() {
     assert!(exported[0].exists());
 
     // 9. Search text
-    let hits = search_text(&a, "Paperbat").unwrap();
+    let hits = search_text(&a, "pdfview").unwrap();
     assert_eq!(hits.len(), 2);
 
     // 10. Annotate: text, highlight, redact, stamp, watermark
@@ -407,10 +407,10 @@ fn v1_exporters_and_pro_tools() {
     let md_pages = export_to_markdown(&sample, &md_path).unwrap();
     assert_eq!(md_pages, 5);
     let md_content = std::fs::read_to_string(&md_path).unwrap();
-    assert!(md_content.starts_with("# Paperbat Sample Document"));
+    assert!(md_content.starts_with("# pdfview Sample Document"));
     assert!(md_content.contains("## Page 1"));
     assert!(md_content.contains("## Page 5"));
-    assert!(md_content.contains("Paperbat Sample"));
+    assert!(md_content.contains("pdfview Sample"));
 
     // 2. Export to HTML
     let html_path = dir.join("sample5.html");
@@ -418,7 +418,7 @@ fn v1_exporters_and_pro_tools() {
     assert_eq!(html_pages, 5);
     let html_content = std::fs::read_to_string(&html_path).unwrap();
     assert!(html_content.contains("<!DOCTYPE html>"));
-    assert!(html_content.contains("<title>Paperbat Sample Document</title>"));
+    assert!(html_content.contains("<title>pdfview Sample Document</title>"));
     assert!(html_content.contains("data-page=\"1\""));
     assert!(html_content.contains("data-page=\"5\""));
 
@@ -439,7 +439,7 @@ fn v1_exporters_and_pro_tools() {
             .read_to_string(&mut doc_xml)
             .unwrap();
         assert!(doc_xml.contains("<w:document"));
-        assert!(doc_xml.contains("Paperbat Sample Document"));
+        assert!(doc_xml.contains("pdfview Sample Document"));
         assert!(doc_xml.contains("Page 1"));
         assert!(doc_xml.contains("<w:br w:type=\"page\"/>"));
     }
@@ -721,7 +721,7 @@ fn v1_exporters_and_pro_tools() {
     update_metadata(
         &filled_pdf,
         Some("Q4 Executive Deck"),
-        Some("Paperbat QA"),
+        Some("pdfview QA"),
         Some("Board Review"),
         Some("quarterly,slides,offline"),
         &meta_pdf,
@@ -729,7 +729,7 @@ fn v1_exporters_and_pro_tools() {
     .unwrap();
     let meta_info = inspect_pdf(&meta_pdf).unwrap();
     assert_eq!(meta_info.title.as_deref(), Some("Q4 Executive Deck"));
-    assert_eq!(meta_info.author.as_deref(), Some("Paperbat QA"));
+    assert_eq!(meta_info.author.as_deref(), Some("pdfview QA"));
     assert_eq!(meta_info.subject.as_deref(), Some("Board Review"));
 
     // Verify TRUE content-stream redaction permanently strips underlying sensitive text
@@ -775,7 +775,7 @@ fn v1_exporters_and_pro_tools() {
         "Redacted text leaked in PDF content stream: {after_redact_text}"
     );
     // Unrelated text on page 1 outside the redacted band remains intact
-    assert!(after_redact_text.contains("Paperbat"));
+    assert!(after_redact_text.contains("pdfview"));
 
     // Verify pure-Rust Word (.docx) -> selectable PDF roundtrip
     let word_docx = dir.join("roundtrip.docx");
@@ -785,7 +785,7 @@ fn v1_exporters_and_pro_tools() {
     assert!(word_pages >= 1);
     let word_text = extract_text(&word_as_pdf, None).unwrap();
     assert!(
-        word_text.contains("Paperbat Sample"),
+        word_text.contains("pdfview Sample"),
         "Word->PDF text missing: {word_text}"
     );
     let word_elems = inspect_page_elements(&word_as_pdf, 1).unwrap();

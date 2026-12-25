@@ -551,7 +551,7 @@ pub fn DocChat(
                         {move || if key_saved.get() {
                             "✓ API key tersimpan di Windows Credential Manager untuk alamat ini."
                         } else {
-                            "API key belum disimpan: hilang saat Paperbat ditutup."
+                            "API key belum disimpan: hilang saat pdfview ditutup."
                         }}
                     </span>
                     <Show when=move || api_key.with(|k| !k.trim().is_empty())>

@@ -1,5 +1,5 @@
 //! Claude sign-in through Anthropic's `ant` CLI: the user approves in the
-//! browser, the CLI keeps the credential, and Paperbat never stores it.
+//! browser, the CLI keeps the credential, and pdfview never stores it.
 
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};

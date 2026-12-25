@@ -404,7 +404,7 @@ pub fn DocumentStudio(
         width: 0.28,
         height: 0.09,
     });
-    let (text_draft, set_text_draft) = signal("Reviewed by Paperbat".to_string());
+    let (text_draft, set_text_draft) = signal("Reviewed by pdfview".to_string());
     let (text_size, set_text_size) = signal::<f32>(14.0);
     let (text_pos, set_text_pos) = signal(NormPoint { x: 0.12, y: 0.15 });
     let (note_comment, set_note_comment) = signal("Please double-check this section.".to_string());
@@ -1993,7 +1993,7 @@ pub fn DocumentStudio(
                             tauri_api::add_sticky_note(
                                 &path,
                                 page,
-                                "Paperbat User",
+                                "pdfview User",
                                 &comment,
                                 npos.x,
                                 npos.y,

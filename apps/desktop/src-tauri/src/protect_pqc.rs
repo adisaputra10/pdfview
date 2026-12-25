@@ -13,9 +13,9 @@ fn read(path: &str) -> Result<Vec<u8>, String> {
 fn read_key(path: &str) -> Result<String, String> {
     let size = std::fs::metadata(path).map_err(|e| e.to_string())?.len();
     if size > MAX_KEY_FILE {
-        return Err("This is not a Paperbat key file".to_string());
+        return Err("This is not a pdfview key file".to_string());
     }
-    String::from_utf8(read(path)?).map_err(|_| "This is not a Paperbat key file".to_string())
+    String::from_utf8(read(path)?).map_err(|_| "This is not a pdfview key file".to_string())
 }
 
 fn same_file(a: &str, b: &str) -> bool {

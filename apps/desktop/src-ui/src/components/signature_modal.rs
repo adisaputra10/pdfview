@@ -84,6 +84,42 @@ const TYPE_STYLES: &[TypeStyleDef] = &[
     },
 ];
 
+/// Saved signatures: PNG data URLs, oldest first, in this computer's app storage.
+const SAVED_KEY: &str = "pdfview.signatures";
+const MAX_SAVED: usize = 8;
+
+fn storage() -> Option<web_sys::Storage> {
+    web_sys::window()?.local_storage().ok().flatten()
+}
+
+fn load_saved() -> Vec<String> {
+    storage()
+        .and_then(|s| s.get_item(SAVED_KEY).ok().flatten())
+        .and_then(|json| serde_json::from_str::<Vec<String>>(&json).ok())
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|url| url.starts_with("data:image/png;base64,"))
+        .collect()
+}
+
+/// Returns false when the list could not be written.
+fn store_saved(list: &[String]) -> bool {
+    match (storage(), serde_json::to_string(list)) {
+        (Some(s), Ok(json)) => s.set_item(SAVED_KEY, &json).is_ok(),
+        _ => false,
+    }
+}
+
+/// Keep `url` as the newest saved signature.
+fn remember(url: &str) {
+    let mut list = load_saved();
+    list.retain(|saved| saved != url);
+    list.push(url.to_string());
+    let extra = list.len().saturating_sub(MAX_SAVED);
+    list.drain(..extra);
+    store_saved(&list);
+}
+
 const CANVAS_W: u32 = 960;
 const CANVAS_H: u32 = 360;
 
@@ -176,6 +212,9 @@ pub fn SignatureModal(on_apply: Callback<String>, on_close: Callback<()>) -> imp
 
     let (typed_name, set_typed_name) = signal(String::new());
     let (style_id, set_style_id) = signal::<&'static str>("script");
+
+    let (saved, set_saved) = signal(load_saved());
+    let (keep, set_keep) = signal(true);
 
     let redraw_canvas = move || {
         let Some(canvas) = draw_canvas_ref.get() else {
@@ -306,6 +345,22 @@ pub fn SignatureModal(on_apply: Callback<String>, on_close: Callback<()>) -> imp
         canvas.to_data_url_with_type("image/png").ok()
     };
 
+    let apply_new = move |data_url: String| {
+        if keep.get_untracked() {
+            remember(&data_url);
+        }
+        on_apply.run(data_url);
+        on_close.run(());
+    };
+
+    let delete_saved = move |url: String| {
+        let mut list = load_saved();
+        list.retain(|saved| saved != &url);
+        if store_saved(&list) {
+            set_saved.set(list);
+        }
+    };
+
     let confirm_action = move || {
         if !can_confirm.get_untracked() {
             return;
@@ -316,14 +371,12 @@ pub fn SignatureModal(on_apply: Callback<String>, on_close: Callback<()>) -> imp
                     return;
                 };
                 if let Ok(data_url) = canvas.to_data_url_with_type("image/png") {
-                    on_apply.run(data_url);
-                    on_close.run(());
+                    apply_new(data_url);
                 }
             }
             SigMode::Type => {
                 if let Some(data_url) = render_typed_data_url() {
-                    on_apply.run(data_url);
-                    on_close.run(());
+                    apply_new(data_url);
                 }
             }
         }
@@ -353,6 +406,42 @@ pub fn SignatureModal(on_apply: Callback<String>, on_close: Callback<()>) -> imp
                 <p style="color:var(--text-muted);font-size:12px;line-height:1.45">
                     {move || i18n.t("sig.subtitle", "Draw with a mouse or stylus, or type your name. Transparent background preserved.")}
                 </p>
+
+                <Show when=move || !saved.with(Vec::is_empty)>
+                    <div style="display:flex;flex-direction:column;gap:6px">
+                        <span style="font-size:12px;color:var(--text-muted)">"Tanda tangan tersimpan (klik untuk memakai):"</span>
+                        <div style="display:flex;flex-wrap:wrap;gap:8px" data-testid="saved-signatures">
+                            {move || saved.get().into_iter().rev().map(|url| {
+                                let (src, used, removed) = (url.clone(), url.clone(), url);
+                                view! {
+                                    <div style="position:relative">
+                                        <button
+                                            type="button"
+                                            aria-label="Pakai tanda tangan tersimpan"
+                                            style="background:#fff;border:1px solid var(--border);border-radius:8px;padding:4px;cursor:pointer;display:block"
+                                            on:click=move |_| {
+                                                on_apply.run(used.clone());
+                                                on_close.run(());
+                                            }
+                                        >
+                                            <img src=src alt="Tanda tangan tersimpan" style="display:block;width:132px;height:50px;object-fit:contain" />
+                                        </button>
+                                        <button
+                                            type="button"
+                                            class="mini-btn"
+                                            aria-label="Hapus tanda tangan tersimpan"
+                                            title="Hapus"
+                                            style="position:absolute;top:-6px;right:-6px;background:var(--crimson-text);color:#fff;border-radius:999px;width:20px;height:20px"
+                                            on:click=move |_| delete_saved(removed.clone())
+                                        >
+                                            {svg_icon(IC_X, 11, "currentColor")}
+                                        </button>
+                                    </div>
+                                }
+                            }).collect_view()}
+                        </div>
+                    </div>
+                </Show>
 
                 <div class="sig-controls-row">
                     <div class="sig-tabs" role="tablist" aria-label="Signature input mode">
@@ -561,6 +650,15 @@ pub fn SignatureModal(on_apply: Callback<String>, on_close: Callback<()>) -> imp
                     }
                     .into_any(),
                 }}
+
+                <label style="display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--text)">
+                    <input
+                        type="checkbox"
+                        prop:checked=move || keep.get()
+                        on:change=move |ev| set_keep.set(event_target_checked(&ev))
+                    />
+                    "Simpan tanda tangan ini untuk dipakai lagi"
+                </label>
 
                 <div class="modal-actions">
                     <Show when=move || mode.get() == SigMode::Type>
