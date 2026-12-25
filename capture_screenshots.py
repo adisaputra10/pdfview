@@ -34,7 +34,7 @@ OUT_DIR = os.path.join(ROOT, "docs", "images")
 CLI_CANDIDATES = [
     os.path.join(ROOT, "release", "paperbat-cli.exe"),
     os.path.join(ROOT, "target", "release", "paperbat.exe"),
-    os.path.join(ROOT, "target", "release", "paperbat"),
+    os.path.join(ROOT, "target", "release", "pdfview"),
 ]
 
 
