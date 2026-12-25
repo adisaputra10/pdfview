@@ -1179,6 +1179,8 @@ pub fn App() -> impl IntoView {
                 }
             }),
             "shortcuts" => set_shortcuts_open.set(true),
+            // A dialog of its own, with or without a document open.
+            "protect_pqc" => pqc_dialog.0.set(Some(Default::default())),
             tool => {
                 if let Some(tab) = tabs.with_untracked(|l| l.last().cloned()) {
                     let id = tab.id.clone();
@@ -1557,7 +1559,7 @@ pub fn App() -> impl IntoView {
                     {move || status.get().text}
                 </span>
                 <span>
-                    {concat!("Paperbat ", env!("CARGO_PKG_VERSION"), " · ")}
+                    {concat!("pdfview ", env!("CARGO_PKG_VERSION"), " · ")}
                     <kbd>"Ctrl+K"</kbd>" "{move || i18n.t("status.palette", "Command Palette")}" · "
                     <kbd>"?"</kbd>" "{move || i18n.t("status.shortcuts", "Shortcuts")}
                 </span>

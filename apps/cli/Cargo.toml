@@ -6,7 +6,7 @@ license.workspace = true
 description = "Paperbat — Fast, free, offline Adobe Acrobat alternative (CLI & native MCP server)"
 
 [[bin]]
-name = "paperbat"
+name = "pdfview"
 path = "src/main.rs"
 
 [dependencies]

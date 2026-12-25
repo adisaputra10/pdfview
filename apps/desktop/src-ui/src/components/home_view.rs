@@ -242,10 +242,10 @@ pub fn HomeView(
                 <div class="brand-row">
                     <img
                         src="/logo.png"
-                        alt="Paperbat"
+                        alt="pdfview"
                         style="width:28px;height:28px;border-radius:7px;display:block"
                     />
-                    <span>"Paperbat"</span>
+                    <span>"pdfview"</span>
                 </div>
 
                 <div class="search-box">
@@ -395,6 +395,22 @@ pub fn HomeView(
                 <div class="home-inner">
                 <section class="hero-banner">
                     <h1 class="hero-title">{move || i18n.t("home.hero", "What would you like to work on today?")}</h1>
+
+                    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:rgba(15,23,42,0.82);border:2px solid #fbbf24;border-radius:12px;padding:14px 18px;margin-bottom:16px;text-align:left">
+                        <div style="flex:1;min-width:240px">
+                            <strong style="color:#fbbf24;font-size:15px">"Post-Quantum Cryptography (PQC)"</strong>
+                            <p style="margin:4px 0 0;font-size:13px;color:#f1f5f9">
+                                "Lindungi PDF dengan ML-KEM-768 + X25519. Buat kunci langsung di aplikasi."
+                            </p>
+                        </div>
+                        <button
+                            type="button"
+                            class="btn btn-primary"
+                            on:click=move |_| on_quick_action.run("protect_pqc".to_string())
+                        >
+                            "Protect PDF (PQC)"
+                        </button>
+                    </div>
 
                     <div class="hero-cards">
                         <div class="hero-card">

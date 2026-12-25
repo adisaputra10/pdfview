@@ -89,7 +89,7 @@ fn Dialog(on_open_pdf: Callback<String>, initial: (String, String)) -> impl Into
 
     let pick_public = move |_| {
         wasm_bindgen_futures::spawn_local(async move {
-            let Some(path) = tauri_api::pick_file("Paperbat public key", PUBLIC_EXT).await else {
+            let Some(path) = tauri_api::pick_file("pdfview public key", PUBLIC_EXT).await else {
                 return;
             };
             match tauri_api::pqc_key_info(&path).await {
@@ -116,8 +116,7 @@ fn Dialog(on_open_pdf: Callback<String>, initial: (String, String)) -> impl Into
                 stem(&input_name.with_value(|f| f(input.clone())))
             );
             let Some(output) =
-                tauri_api::pick_save_with_ext(&default, "Paperbat protected file", SEALED_EXT)
-                    .await
+                tauri_api::pick_save_with_ext(&default, "pdfview protected file", SEALED_EXT).await
             else {
                 return;
             };
@@ -167,7 +166,7 @@ fn Dialog(on_open_pdf: Callback<String>, initial: (String, String)) -> impl Into
             let base = owner.trim().to_string();
             let Some(private_path) = tauri_api::pick_save_with_ext(
                 &format!("{base}.{PRIVATE_EXT}"),
-                "Paperbat private key (keep secret)",
+                "pdfview private key (keep secret)",
                 PRIVATE_EXT,
             )
             .await
@@ -176,7 +175,7 @@ fn Dialog(on_open_pdf: Callback<String>, initial: (String, String)) -> impl Into
             };
             let Some(public_path) = tauri_api::pick_save_with_ext(
                 &format!("{base}.{PUBLIC_EXT}"),
-                "Paperbat public key (may be shared)",
+                "pdfview public key (may be shared)",
                 PUBLIC_EXT,
             )
             .await
@@ -259,7 +258,7 @@ fn Dialog(on_open_pdf: Callback<String>, initial: (String, String)) -> impl Into
                     </button>
                 </div>
                 <p style="font-size:12px;color:var(--text-muted);margin:0">
-                    "ML-KEM-768 + X25519 dengan AES-256. Hasilnya file .pbq yang hanya bisa dibuka Paperbat oleh pemilik kunci privat."
+                    "ML-KEM-768 + X25519 dengan AES-256. Hasilnya file .pbq yang hanya bisa dibuka pdfview oleh pemilik kunci privat."
                 </p>
                 <div style="display:flex;gap:6px;flex-wrap:wrap">
                     {tab_button(Tab::Protect, "Lindungi PDF")}
@@ -291,8 +290,8 @@ fn Dialog(on_open_pdf: Callback<String>, initial: (String, String)) -> impl Into
 
                 <Show when=move || tab.get() == Tab::Open>
                     <div style="display:flex;flex-direction:column;gap:10px">
-                        {chooser("Pilih file .pbq…", sealed, Callback::new(move |()| pick("Paperbat protected file", SEALED_EXT, set_sealed)))}
-                        {chooser("Kunci privat Anda…", private_key, Callback::new(move |()| pick("Paperbat private key", PRIVATE_EXT, set_private_key)))}
+                        {chooser("Pilih file .pbq…", sealed, Callback::new(move |()| pick("pdfview protected file", SEALED_EXT, set_sealed)))}
+                        {chooser("Kunci privat Anda…", private_key, Callback::new(move |()| pick("pdfview private key", PRIVATE_EXT, set_private_key)))}
                         {secret("Password kunci privat", password, set_password)}
                         <button
                             type="button"

@@ -264,7 +264,7 @@ pub fn serve_stdio(policy: &McpSecurityPolicy) -> io::Result<()> {
                     "protocolVersion": "2024-11-05",
                     "capabilities": { "tools": {} },
                     "serverInfo": {
-                        "name": "paperbat",
+                        "name": "pdfview",
                         "version": env!("CARGO_PKG_VERSION")
                     }
                 }

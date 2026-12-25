@@ -7,7 +7,7 @@
   pure-Rust PDF operation.
 .EXAMPLE
   .\docs\bench.ps1
-  .\docs\bench.ps1 -Bin .\target\release\paperbat.exe
+  .\docs\bench.ps1 -Bin .\target\release\pdfview.exe
 #>
 param(
     [string]$Bin = ""
@@ -18,7 +18,7 @@ $ErrorActionPreference = "Stop"
 if (-not $Bin) {
     $candidates = @(
         (Join-Path $PSScriptRoot "..\release\paperbat-cli.exe"),
-        (Join-Path $PSScriptRoot "..\target\release\paperbat.exe")
+        (Join-Path $PSScriptRoot "..\target\release\pdfview.exe")
     )
     foreach ($c in $candidates) {
         if (Test-Path $c) { $Bin = (Resolve-Path $c).Path; break }

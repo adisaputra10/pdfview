@@ -149,7 +149,7 @@ Paperbat's MCP server is strictly **opt-in**, binds **no network ports**, and ru
 **Claude Code (sandboxed to specific folders):**
 
 ```sh
-claude mcp add --scope user paperbat -- /path/to/paperbat-cli.exe mcp --read-root /path/to/pdfs --write-root /path/to/pdfs/out
+claude mcp add --scope user pdfview -- /path/to/pdfview.exe mcp --read-root /path/to/pdfs --write-root /path/to/pdfs/out
 ```
 
 **Claude Desktop, Cursor, Codex, or Antigravity (sandboxed):**
@@ -157,8 +157,8 @@ claude mcp add --scope user paperbat -- /path/to/paperbat-cli.exe mcp --read-roo
 ```json
 {
   "mcpServers": {
-    "paperbat": {
-      "command": "/path/to/paperbat-cli.exe",
+    "pdfview": {
+      "command": "/path/to/pdfview.exe",
       "args": [
         "mcp",
         "--read-root", "/path/to/pdfs",
@@ -178,7 +178,7 @@ Paperbat is engineered for sensitive documents — contracts, tax filings, medic
 - **Workspace-wide `#![forbid(unsafe_code)]`**: enforced at compile time across `pdf-core`, `paperbat-cli`, and `paperbat-desktop`, with zero C/C++ PDFium or Poppler DLLs.
 - **Hardened release builds**: compiled with `overflow-checks = true`, `lto = "fat"`, `strip = true`, `panic = "abort"`, and `--remap-path-prefix` so local build paths, debug symbols, and unwind tables are stripped from shipped binaries.
 - **Zero-network Desktop CSP &amp; session hygiene**: strict offline Tauri 2 Content Security Policy (`connect-src 'self' ipc: http://ipc.localhost`, `script-src 'self' 'wasm-unsafe-eval'`, `object-src 'none'` — blocks 100% of external network hosts while loading the local bundled WASM UI), pure-Rust WebAssembly UI (zero npm/JS dependencies), atomic `.pdf` saves (write temp + rename), and automatic cleanup of per-PID session temp directories on exit.
-- **Opt-in MCP Access Gating**: `paperbat mcp` opens zero network ports and supports strict agent containment:
+- **Opt-in MCP Access Gating**: `pdfview mcp` opens zero network ports and supports strict agent containment:
 
 | Flag | Default | Purpose |
 | :--- | :---: | :--- |
@@ -210,7 +210,7 @@ cargo build --release -p paperbat-cli
 | **Sign &amp; Secure** | **Draw + Type Signature Studio** (native PDF `/SMask` soft-mask transparency) · Interactive **AcroForm Field Filler** · **PDF 2.0 AES-256 Encryption** · Unlock PDF · **True Content-Stream Redaction** (permanently strips underlying text, images &amp; annotations) · **Sanitize Metadata** (`/Info` + XMP) |
 | **Review &amp; Inspect** | **Visual Compare** (pixel-by-pixel magenta diff + text line diff) · **Preflight Print Audit** (0–100 score, font embedding &amp; low-res image checks) · **Bookmarks / Outline** viewer · Cross-file **PDF Spaces** search · **Offline Quick Summary** |
 
-### 22 MCP Tools (`paperbat mcp`)
+### 22 MCP Tools (`pdfview mcp`)
 
 | Group | Tool Names |
 | :--- | :--- |
@@ -222,36 +222,36 @@ cargo build --release -p paperbat-cli
 ### CLI Quick Reference (30 Subcommands)
 
 ```sh
-paperbat sample -o demo.pdf --pages 10                     # Generate a test PDF
-paperbat inspect demo.pdf --json                           # Metadata, pages, dimensions, encryption
-paperbat text demo.pdf --pages "1-3, 5"                    # Extract text
-paperbat search demo.pdf "invoice"                         # Search text across pages
-paperbat preflight demo.pdf --json                         # 0-100 print & font preflight audit
-paperbat summary demo.pdf --max-points 5                   # Offline extractive summary
-paperbat export-docx demo.pdf -o demo.docx                 # PDF -> Word (.docx)
-paperbat export-md demo.pdf -o demo.md                     # PDF -> Markdown (.md)
-paperbat export-html demo.pdf -o demo.html                 # PDF -> standalone HTML5
-paperbat to-images demo.pdf -o ./pages --dpi 150           # PDF -> PNG / JPEG (hayro)
-paperbat from-images -o album.pdf a.png b.jpg              # Images -> PDF
-paperbat merge -o combined.pdf a.pdf b.pdf                 # Merge multiple PDFs
-paperbat split demo.pdf --pages "1-2, 5" -o subset.pdf     # Extract page ranges
-paperbat burst demo.pdf --pages-per-chunk 2 -o ./chunks    # Split into N-page chunks
-paperbat rotate demo.pdf --degrees 90 -o rotated.pdf       # Rotate pages
-paperbat compress heavy.pdf -o small.pdf --preset balanced # Recompress images & streams
-paperbat crop demo.pdf --top 0.05 --bottom 0.05 -o c.pdf   # Crop margins (/CropBox)
-paperbat bates demo.pdf --prefix "EXH-" --page-numbers -o b.pdf
-paperbat watermark demo.pdf -t "CONFIDENTIAL" -o wm.pdf    # Diagonal watermark
-paperbat sign demo.pdf --signature sig.png -o signed.pdf   # Transparent /SMask PNG signature
-paperbat insert-blank demo.pdf --after 1 -o plus.pdf       # Insert blank A4 page
-paperbat insert-image demo.pdf --image logo.png -o img.pdf # Insert image onto page
-paperbat protect demo.pdf -p secret -o locked.pdf          # PDF 2.0 AES-256 encrypt
-paperbat unlock locked.pdf -p secret -o unlocked.pdf       # Decrypt PDF
-paperbat sanitize demo.pdf -o clean.pdf                    # Strip /Info & XMP metadata
-paperbat compare v1.pdf v2.pdf --page 1 --diff-output d.png
-paperbat bookmarks demo.pdf --json                         # List outline bookmarks
-paperbat forms demo.pdf --json                             # List AcroForm fields
-paperbat fill-forms form.pdf --field Name=Alice -o out.pdf # Fill AcroForm fields
-paperbat mcp                                               # Start JSON-RPC 2.0 stdio MCP server
+pdfview sample -o demo.pdf --pages 10                     # Generate a test PDF
+pdfview inspect demo.pdf --json                           # Metadata, pages, dimensions, encryption
+pdfview text demo.pdf --pages "1-3, 5"                    # Extract text
+pdfview search demo.pdf "invoice"                         # Search text across pages
+pdfview preflight demo.pdf --json                         # 0-100 print & font preflight audit
+pdfview summary demo.pdf --max-points 5                   # Offline extractive summary
+pdfview export-docx demo.pdf -o demo.docx                 # PDF -> Word (.docx)
+pdfview export-md demo.pdf -o demo.md                     # PDF -> Markdown (.md)
+pdfview export-html demo.pdf -o demo.html                 # PDF -> standalone HTML5
+pdfview to-images demo.pdf -o ./pages --dpi 150           # PDF -> PNG / JPEG (hayro)
+pdfview from-images -o album.pdf a.png b.jpg              # Images -> PDF
+pdfview merge -o combined.pdf a.pdf b.pdf                 # Merge multiple PDFs
+pdfview split demo.pdf --pages "1-2, 5" -o subset.pdf     # Extract page ranges
+pdfview burst demo.pdf --pages-per-chunk 2 -o ./chunks    # Split into N-page chunks
+pdfview rotate demo.pdf --degrees 90 -o rotated.pdf       # Rotate pages
+pdfview compress heavy.pdf -o small.pdf --preset balanced # Recompress images & streams
+pdfview crop demo.pdf --top 0.05 --bottom 0.05 -o c.pdf   # Crop margins (/CropBox)
+pdfview bates demo.pdf --prefix "EXH-" --page-numbers -o b.pdf
+pdfview watermark demo.pdf -t "CONFIDENTIAL" -o wm.pdf    # Diagonal watermark
+pdfview sign demo.pdf --signature sig.png -o signed.pdf   # Transparent /SMask PNG signature
+pdfview insert-blank demo.pdf --after 1 -o plus.pdf       # Insert blank A4 page
+pdfview insert-image demo.pdf --image logo.png -o img.pdf # Insert image onto page
+pdfview protect demo.pdf -p secret -o locked.pdf          # PDF 2.0 AES-256 encrypt
+pdfview unlock locked.pdf -p secret -o unlocked.pdf       # Decrypt PDF
+pdfview sanitize demo.pdf -o clean.pdf                    # Strip /Info & XMP metadata
+pdfview compare v1.pdf v2.pdf --page 1 --diff-output d.png
+pdfview bookmarks demo.pdf --json                         # List outline bookmarks
+pdfview forms demo.pdf --json                             # List AcroForm fields
+pdfview fill-forms form.pdf --field Name=Alice -o out.pdf # Fill AcroForm fields
+pdfview mcp                                               # Start JSON-RPC 2.0 stdio MCP server
 ```
 
 ---

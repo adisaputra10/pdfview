@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Paperbat PDF Studio</title>
-<meta name="description" content="Aplikasi desktop untuk membaca, menyunting, dan melindungi PDF, dengan chat AI opsional.">
+<title>pdfview: PDF Studio dengan Post-Quantum Cryptography</title>
+<meta name="description" content="Aplikasi PDF desktop dengan proteksi post-quantum (ML-KEM-768 + X25519), chat AI, dan server MCP.">
 <link rel="icon" href="logo.png">
 <style>
   :root { color-scheme: light dark; --bg:#fbfbfd; --card:#fff; --text:#16181d; --muted:#5b6170; --line:#e4e6ec; --accent:#c62f3b; }
@@ -22,6 +22,10 @@
   .lead { color:var(--muted); max-width:620px; margin:0 auto 24px; }
   .btn { display:inline-block; padding:11px 22px; border-radius:999px; border:1px solid var(--accent); text-decoration:none; font-weight:600; margin:4px; }
   .btn.primary { background:var(--accent); color:var(--bg); }
+  .badge { display:inline-block; margin:0 0 16px; padding:6px 16px; border-radius:999px; background:#fbbf24; color:#172554; font-weight:700; }
+  .pqc { border:2px solid #f59e0b; border-radius:14px; padding:22px; background:var(--card); margin-top:32px; }
+  .pqc h2 { margin-top:0; }
+  .pqc li { margin-bottom:6px; }
   .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:14px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; }
   .card p { color:var(--muted); margin:0; font-size:15px; }
@@ -36,7 +40,8 @@
 <main>
   <header>
     <img src="logo.png" alt="">
-    <h1>Paperbat PDF Studio</h1>
+    <h1>pdfview</h1>
+    <p class="badge">Mendukung Post-Quantum Cryptography (PQC)</p>
     <p class="lead">Aplikasi desktop untuk membaca, menyunting, dan melindungi PDF. Dibuat dengan Rust. Alat PDF-nya bekerja di komputer Anda sendiri.</p>
     <a class="btn primary" href="#pasang">Cara memasang</a>
     <a class="btn" href="https://github.com/adisaputra10/pdfview">Kode sumber</a>
@@ -47,18 +52,29 @@
     <figcaption>Document Studio</figcaption>
   </figure>
 
+  <section class="pqc" id="pqc">
+    <h2>Proteksi post-quantum</h2>
+    <p>Lindungi PDF untuk penerima tertentu dengan <strong>ML-KEM-768</strong> (FIPS 203) digabung <strong>X25519</strong>, dan isi dienkripsi dengan AES-256.</p>
+    <ol>
+      <li>Penerima membuat pasangan kunci langsung di aplikasi. Kunci privat dilindungi password.</li>
+      <li>Anda melindungi PDF dengan kunci publiknya. Hasilnya file <code>.pbq</code>.</li>
+      <li>Penerima membukanya di pdfview dengan kunci privat.</li>
+    </ol>
+    <p>Kunci atau password yang hilang tidak bisa dipulihkan. Implementasi ini belum diaudit pihak independen.</p>
+  </section>
+
   <h2>Fitur</h2>
   <div class="grid">
     <div class="card"><h3>Sunting PDF</h3><p>Ubah teks dan gambar, gabungkan, pisahkan, susun halaman, isi formulir, dan redaksi.</p></div>
     <div class="card"><h3>Ekspor</h3><p>Ubah PDF ke Word, Markdown, HTML, PNG, atau JPEG.</p></div>
     <div class="card"><h3>Proteksi AES-256</h3><p>Kunci PDF dengan password.</p></div>
-    <div class="card"><h3>Proteksi pasca-kuantum</h3><p>ML-KEM-768 + X25519 dengan AES-256 untuk penerima tertentu. Hasilnya file <code>.pbq</code> yang hanya dibuka dengan Paperbat. Belum diaudit pihak independen.</p></div>
     <div class="card"><h3>Chat AI (opsional)</h3><p>Tanya jawab per file atau banyak file, dengan Claude, Codex, atau server yang kompatibel dengan OpenAI. Teks dokumen dikirim ke layanan yang Anda pilih.</p></div>
     <div class="card"><h3>Bantuan riset</h3><p>Ringkas latar belakang, metode, hasil, dan gap penelitian, atau susun draf review literatur. Periksa lagi hasilnya.</p></div>
+    <div class="card"><h3>Server MCP</h3><p>22 alat PDF untuk asisten AI lewat <code>pdfview mcp</code> (stdio). Dengan <code>--read-only</code> hanya alat pemeriksaan yang tersedia, dan folder dapat dibatasi dengan <code>--read-root</code> dan <code>--write-root</code>.</p></div>
   </div>
 
   <h2>Tampilan lain</h2>
-  <figure><img src="images/paperbat-home.png" alt="Halaman awal Paperbat" loading="lazy"><figcaption>Halaman awal</figcaption></figure>
+  <figure><img src="images/paperbat-home.png" alt="Halaman awal" loading="lazy"><figcaption>Halaman awal</figcaption></figure>
   <figure><img src="images/paperbat-organize.png" alt="Alat menyusun halaman" loading="lazy"><figcaption>Menyusun halaman</figcaption></figure>
 
   <h2 id="pasang">Cara memasang</h2>
@@ -69,6 +85,9 @@ rustup target add wasm32-unknown-unknown
 cargo install tauri-cli trunk --locked
 cd apps/desktop/src-tauri
 cargo tauri build</code></pre>
+  <p>Untuk server MCP, bangun CLI dari folder utama repo:</p>
+<pre><code>cargo build --release -p paperbat-cli
+target/release/pdfview mcp --read-only</code></pre>
 
   <footer>
     Berbasis <a href="https://github.com/TargetZero1/paperbat">Paperbat</a> oleh Paperbat Contributors, lisensi MIT.

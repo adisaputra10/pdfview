@@ -13,7 +13,7 @@ Paperbat is built for sensitive documents — contracts, tax filings, medical re
 - **Memory Safety (`#![forbid(unsafe_code)]`)**: `crates/pdf-core`, `apps/cli`, and `apps/desktop/src-tauri` forbid `unsafe` Rust at compile time, with zero native C/C++ PDFium or Poppler shared libraries.
 - **Release Binary Hardening**: Release builds compile with `overflow-checks = true`, `lto = "fat"`, `strip = true`, and `panic = "abort"` to prevent silent integer wraparound on hostile PDFs and remove debug symbols and unwind metadata.
 - **Zero-Network Desktop Sandbox**: The Tauri 2 desktop app enforces a strict Content Security Policy (`connect-src 'none'`, `script-src 'self'`, `object-src 'none'`), ships with production source maps disabled (`sourcemap: false`), uses least-privilege Tauri capabilities, and wipes session temp files on clean exit.
-- **Opt-In Sandboxed MCP Server**: `paperbat mcp` binds no network ports, runs only over stdin/stdout when launched by an AI client, and supports strict access gating:
+- **Opt-In Sandboxed MCP Server**: `pdfview mcp` binds no network ports, runs only over stdin/stdout when launched by an AI client, and supports strict access gating:
   - `--read-root <DIR>` — canonicalizes and jails every input path inside approved read directories (blocks `../` and symlink escapes).
   - `--write-root <DIR>` — canonicalizes and jails every output path inside approved write directories.
   - `--read-only` — disables and hides all mutating/exporting tools.
