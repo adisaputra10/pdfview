@@ -4,7 +4,7 @@
 
 <p align="center"><b>PDF studio desktop dengan proteksi post-quantum (PQC), chat AI, dan server MCP. Ditulis dengan Rust.</b></p>
 
-<p align="center"><a href="https://adisaputra10.github.io/pdfview/">Halaman web</a> · <a href="#proteksi-post-quantum-pqc">PQC</a> · <a href="#fitur">Fitur</a> · <a href="#pasang">Pasang</a> · <a href="#server-mcp">MCP</a> · <a href="#cli">CLI</a></p>
+<p align="center"><a href="https://adisaputra10.github.io/pdfview/">Halaman web</a> · <a href="#proteksi-post-quantum-pqc">PQC</a> · <a href="#fitur">Fitur</a> · <a href="#pasang-di-windows">Pasang</a> · <a href="#server-mcp">MCP</a> · <a href="#cli">CLI</a></p>
 
 ![Halaman awal pdfview](docs/images/pdfview-home.png)
 
@@ -41,9 +41,28 @@ Alat PDF bekerja di komputer Anda. Hanya Chat AI dan bantuan riset yang mengirim
 
 ![Semua alat](docs/images/pdfview-alltools.png)
 
-## Pasang
+## Pasang di Windows
 
-Belum ada installer siap unduh, jadi bangun dari kode sumber. Perlu [Rust](https://rustup.rs) 1.92+ dan, di Windows, Visual Studio Build Tools.
+**[Unduh pdfview_1.2.0_x64-setup.exe](https://github.com/adisaputra10/pdfview/raw/main/installer/pdfview_1.2.0_x64-setup.exe)** (5.6 MB, Windows 10/11 64-bit)
+
+1. Unduh file di atas.
+2. Cek keasliannya di PowerShell (opsional). Hasilnya harus sama dengan `E68BA1995225CED571EFED9E7988E5E7F6B5973CDF9B7FC7F7AF6E13F280F729`:
+
+   ```powershell
+   Get-FileHash .\pdfview_1.2.0_x64-setup.exe -Algorithm SHA256
+   ```
+
+3. Klik dua kali file tersebut. Installer belum ditandatangani secara digital, jadi Windows SmartScreen bisa menampilkan "Windows protected your PC". Klik **More info**, lalu **Run anyway**.
+4. Ikuti wizard. Aplikasi dipasang untuk akun Anda saja, tanpa perlu hak administrator.
+5. Buka **pdfview** dari Start Menu.
+
+Aplikasi memakai Microsoft Edge WebView2. Windows 11 sudah memilikinya; kalau belum ada, installer mengunduhnya (perlu internet).
+
+**Mencopot:** Settings → Apps → Installed apps → **pdfview** → Uninstall.
+
+## Bangun dari kode sumber
+
+Perlu Perlu [Rust](https://rustup.rs) 1.92+ dan, di Windows, Visual Studio Build Tools.
 
 ```sh
 git clone https://github.com/adisaputra10/pdfview
@@ -51,7 +70,7 @@ cd pdfview
 rustup target add wasm32-unknown-unknown
 cargo install tauri-cli trunk --locked
 cd apps/desktop/src-tauri
-cargo tauri build
+cargo tauri build            # installer: target/release/bundle/
 ```
 
 CLI dan server MCP saja (jalankan dari folder utama):

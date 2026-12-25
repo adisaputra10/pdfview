@@ -2,6 +2,18 @@
 
 All notable changes to Paperbat are documented in this file.
 
+## 1.2.0
+
+pdfview, based on Paperbat 1.1.4.
+
+- Protect PDF (PQC): ML-KEM-768 + X25519 with AES-256
+- AI chat about one or many PDFs (Claude, Codex, OpenAI-compatible), with research summaries
+- Saved, reusable signatures
+- New name, icon and CLI command `pdfview`
+- Fixes for data-loss bugs in the document studio
+
+The Windows installers are not code-signed.
+
 ## 1.1.4
 
 ### Security Fix, Issue #14, Linux `.deb`, Lazy Localization & Render Cache

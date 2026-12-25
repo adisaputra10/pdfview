@@ -43,7 +43,8 @@
     <h1>pdfview</h1>
     <p class="badge">Mendukung Post-Quantum Cryptography (PQC)</p>
     <p class="lead">Aplikasi desktop untuk membaca, menyunting, dan melindungi PDF. Dibuat dengan Rust. Alat PDF-nya bekerja di komputer Anda sendiri.</p>
-    <a class="btn primary" href="#pasang">Cara memasang</a>
+    <a class="btn primary" href="https://github.com/adisaputra10/pdfview/raw/main/installer/pdfview_1.2.0_x64-setup.exe">Unduh untuk Windows</a>
+    <a class="btn" href="#pasang">Cara memasang</a>
     <a class="btn" href="https://github.com/adisaputra10/pdfview">Kode sumber</a>
   </header>
 
@@ -82,8 +83,20 @@
   <figure><img src="images/pdfview-organize.png" alt="Menyusun halaman" loading="lazy"><figcaption>Menyusun halaman</figcaption></figure>
   <figure><img src="images/pdfview-alltools.png" alt="Semua alat" loading="lazy"><figcaption>Semua alat</figcaption></figure>
 
-  <h2 id="pasang">Cara memasang</h2>
-  <p>Belum ada installer siap unduh di repo ini, jadi aplikasi dibangun dari kode sumber. Perlu <a href="https://rustup.rs">Rust</a> dan, di Windows, Visual Studio Build Tools.</p>
+  <h2 id="pasang">Cara memasang di Windows</h2>
+  <p><a href="https://github.com/adisaputra10/pdfview/raw/main/installer/pdfview_1.2.0_x64-setup.exe">Unduh pdfview_1.2.0_x64-setup.exe</a> (5.6 MB, Windows 10/11 64-bit)</p>
+  <ol>
+    <li>Unduh installer.</li>
+    <li>Klik dua kali. Installer belum ditandatangani secara digital, jadi Windows SmartScreen bisa menampilkan "Windows protected your PC". Klik <strong>More info</strong>, lalu <strong>Run anyway</strong>.</li>
+    <li>Ikuti wizard. Tidak perlu hak administrator.</li>
+    <li>Buka <strong>pdfview</strong> dari Start Menu.</li>
+  </ol>
+  <p>Perlu Microsoft Edge WebView2. Windows 11 sudah memilikinya; kalau belum ada, installer mengunduhnya.</p>
+  <p>SHA-256: <code style="overflow-wrap:anywhere">E68BA1995225CED571EFED9E7988E5E7F6B5973CDF9B7FC7F7AF6E13F280F729</code></p>
+  <p>Untuk mencopot: Settings → Apps → Installed apps → pdfview → Uninstall.</p>
+
+  <h2>Bangun dari kode sumber</h2>
+  <p>Perlu <a href="https://rustup.rs">Rust</a> dan, di Windows, Visual Studio Build Tools.</p>
 <pre><code>git clone https://github.com/adisaputra10/pdfview
 cd pdfview
 rustup target add wasm32-unknown-unknown
