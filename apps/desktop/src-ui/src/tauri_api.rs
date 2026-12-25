@@ -279,6 +279,273 @@ pub async fn pick_open_pdf() -> Option<String> {
     val.as_str().map(ToString::to_string)
 }
 
+/// Open-file dialog for one extension.
+pub async fn pick_file(filter_name: &str, ext: &str) -> Option<String> {
+    let args = serde_json::json!({
+        "options": {
+            "multiple": false,
+            "directory": false,
+            "filters": [{ "name": filter_name, "extensions": [ext] }]
+        }
+    });
+    let val: serde_json::Value = tauri_invoke("plugin:dialog|open", &args).await.ok()?;
+    val.as_str().map(ToString::to_string)
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct PqcRecipient {
+    pub name: String,
+    pub fingerprint: String,
+}
+
+pub async fn pqc_key_info(path: &str) -> Result<PqcRecipient, String> {
+    tauri_invoke("cmd_pqc_key_info", &serde_json::json!({ "path": path })).await
+}
+
+pub async fn pqc_new_key(
+    name: &str,
+    password: &str,
+    public_path: &str,
+    private_path: &str,
+) -> Result<String, String> {
+    tauri_invoke(
+        "cmd_pqc_new_key",
+        &serde_json::json!({
+            "name": name,
+            "password": password,
+            "publicPath": public_path,
+            "privatePath": private_path,
+        }),
+    )
+    .await
+}
+
+pub async fn pqc_seal(input: &str, public_path: &str, output: &str) -> Result<(), String> {
+    tauri_invoke_unit(
+        "cmd_pqc_seal",
+        &serde_json::json!({ "input": input, "publicPath": public_path, "output": output }),
+    )
+    .await
+}
+
+pub async fn pqc_open(
+    input: &str,
+    private_path: &str,
+    password: &str,
+    output: &str,
+) -> Result<(), String> {
+    tauri_invoke_unit(
+        "cmd_pqc_open",
+        &serde_json::json!({
+            "input": input,
+            "privatePath": private_path,
+            "password": password,
+            "output": output,
+        }),
+    )
+    .await
+}
+
+pub async fn pick_folder() -> Option<String> {
+    let args = serde_json::json!({ "options": { "multiple": false, "directory": true } });
+    tauri_invoke::<serde_json::Value, _>("plugin:dialog|open", &args)
+        .await
+        .ok()?
+        .as_str()
+        .map(ToString::to_string)
+}
+
+pub async fn list_folder_pdfs(folder: &str) -> Result<Vec<String>, String> {
+    tauri_invoke(
+        "cmd_list_folder_pdfs",
+        &serde_json::json!({ "folder": folder }),
+    )
+    .await
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct PreparedFile {
+    pub name: String,
+    pub chunks: usize,
+    pub error: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Prepared {
+    pub folder: String,
+    pub files: Vec<PreparedFile>,
+}
+
+pub async fn prepare_chunks(paths: &[String]) -> Result<Prepared, String> {
+    tauri_invoke("cmd_prepare_chunks", &serde_json::json!({ "paths": paths })).await
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ChatMessage {
+    pub role: String,
+    pub content: String,
+}
+
+impl ChatMessage {
+    pub fn new(role: &str, content: &str) -> Self {
+        Self {
+            role: role.to_string(),
+            content: content.to_string(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct ChatSource {
+    pub number: u32,
+    pub file: String,
+    pub path: String,
+    pub page: u32,
+    pub excerpt: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct ChatReply {
+    pub answer: String,
+    pub sources: Vec<ChatSource>,
+}
+
+pub async fn llm_models(base_url: &str, api_key: &str) -> Result<Vec<String>, String> {
+    tauri_invoke(
+        "cmd_llm_models",
+        &serde_json::json!({ "baseUrl": base_url, "apiKey": api_key }),
+    )
+    .await
+}
+
+pub async fn ask_documents(
+    base_url: &str,
+    api_key: &str,
+    model: &str,
+    question: &str,
+    paths: &[String],
+    names: &[String],
+    history: &[ChatMessage],
+) -> Result<ChatReply, String> {
+    tauri_invoke(
+        "cmd_ask_documents",
+        &serde_json::json!({
+            "baseUrl": base_url,
+            "apiKey": api_key,
+            "model": model,
+            "question": question,
+            "paths": paths,
+            "names": names,
+            "history": history,
+        }),
+    )
+    .await
+}
+
+/// Server and writing options shared by the research skills.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ResearchRequest {
+    pub base_url: String,
+    pub api_key: String,
+    pub model: String,
+    pub language: String,
+    pub focus: String,
+    pub kind: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Study {
+    pub name: String,
+    pub notes: String,
+}
+
+pub async fn research_study(
+    request: &ResearchRequest,
+    path: &str,
+    name: &str,
+) -> Result<String, String> {
+    let mut args = serde_json::to_value(request).map_err(|e| e.to_string())?;
+    args["path"] = path.into();
+    args["name"] = name.into();
+    // Plain JS object, not a Map, for the command arguments.
+    let args = js_sys::JSON::parse(&args.to_string()).map_err(|_| "Invalid request")?;
+    let reply = invoke("cmd_research_study", args)
+        .await
+        .map_err(|e| e.as_string().unwrap_or_else(|| format!("{e:?}")))?;
+    reply.as_string().ok_or_else(|| "Empty reply".to_string())
+}
+
+pub async fn research_review(
+    request: &ResearchRequest,
+    studies: &[Study],
+) -> Result<String, String> {
+    let mut args = serde_json::to_value(request).map_err(|e| e.to_string())?;
+    args["studies"] = serde_json::to_value(studies).map_err(|e| e.to_string())?;
+    let args = js_sys::JSON::parse(&args.to_string()).map_err(|_| "Invalid request")?;
+    let reply = invoke("cmd_research_review", args)
+        .await
+        .map_err(|e| e.as_string().unwrap_or_else(|| format!("{e:?}")))?;
+    reply.as_string().ok_or_else(|| "Empty reply".to_string())
+}
+
+/// `command` is `cmd_claude_login` or `cmd_codex_login`.
+pub async fn browser_login(command: &str) -> Result<(), String> {
+    invoke(command, JsValue::UNDEFINED)
+        .await
+        .map(|_| ())
+        .map_err(|e| e.as_string().unwrap_or_else(|| format!("{e:?}")))
+}
+
+/// Whether `service` ("claude" or "codex") has a browser sign-in on this computer.
+pub async fn auth_status(service: &str) -> bool {
+    let args = serde_json::json!({ "service": service }).to_string();
+    let Ok(args) = js_sys::JSON::parse(&args) else {
+        return false;
+    };
+    invoke("cmd_auth_status", args)
+        .await
+        .ok()
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false)
+}
+
+pub async fn auth_logout(service: &str) -> Result<(), String> {
+    let args = serde_json::json!({ "service": service }).to_string();
+    let args = js_sys::JSON::parse(&args).map_err(|_| "Invalid request")?;
+    invoke("cmd_auth_logout", args)
+        .await
+        .map(|_| ())
+        .map_err(|e| e.as_string().unwrap_or_else(|| format!("{e:?}")))
+}
+
+/// Run a key command; the reply is only ever a flag, never the key.
+async fn key_command(command: &str, args: serde_json::Value) -> Result<JsValue, String> {
+    let args = js_sys::JSON::parse(&args.to_string()).map_err(|_| "Invalid request")?;
+    invoke(command, args)
+        .await
+        .map_err(|e| e.as_string().unwrap_or_else(|| format!("{e:?}")))
+}
+
+pub async fn key_saved(base_url: &str) -> bool {
+    key_command("cmd_key_saved", serde_json::json!({ "baseUrl": base_url }))
+        .await
+        .ok()
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false)
+}
+
+pub async fn key_save(base_url: &str, api_key: &str) -> Result<(), String> {
+    let args = serde_json::json!({ "baseUrl": base_url, "apiKey": api_key });
+    key_command("cmd_key_save", args).await.map(|_| ())
+}
+
+pub async fn key_delete(base_url: &str) -> Result<(), String> {
+    key_command("cmd_key_delete", serde_json::json!({ "baseUrl": base_url }))
+        .await
+        .map(|_| ())
+}
+
 pub async fn pick_multiple_pdfs() -> Vec<String> {
     let args = serde_json::json!({
         "options": {
@@ -375,6 +642,14 @@ pub async fn get_startup_files() -> Result<Vec<String>, String> {
 
 pub async fn quit_app() -> Result<(), String> {
     tauri_invoke_unit("cmd_quit_app", &serde_json::json!({})).await
+}
+
+pub async fn set_unsaved(unsaved: bool) -> Result<(), String> {
+    tauri_invoke_unit(
+        "cmd_set_unsaved",
+        &serde_json::json!({ "unsaved": unsaved }),
+    )
+    .await
 }
 
 pub async fn toggle_fullscreen() -> Result<bool, String> {

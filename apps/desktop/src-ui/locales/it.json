@@ -6,6 +6,8 @@
   "common.done": "Fatto",
   "common.open": "Apri",
   "common.undo": "Annulla",
+  "dialog.quit.body": "Alcuni documenti hanno modifiche non salvate. Uscire e scartarle?",
+  "dialog.quit.discard": "Scarta ed esci",
   "dialog.unlock.body": "Questo PDF è crittografato. Inserisci la password per aprirlo.",
   "dialog.unlock.open": "Sblocca e apri",
   "dialog.unlock.status": "Password richiesta per aprire il PDF",

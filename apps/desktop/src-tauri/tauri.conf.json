@@ -4,9 +4,9 @@
   "version": "1.1.4",
   "identifier": "dev.paperbat.pdf",
   "build": {
-    "beforeDevCommand": "trunk serve --config ../src-ui/Trunk.toml",
+    "beforeDevCommand": "trunk serve --config src-ui/Trunk.toml",
     "devUrl": "http://127.0.0.1:1420",
-    "beforeBuildCommand": "trunk build --release --config ../src-ui/Trunk.toml",
+    "beforeBuildCommand": "trunk build --release --config src-ui/Trunk.toml",
     "frontendDist": "../dist"
   },
   "app": {

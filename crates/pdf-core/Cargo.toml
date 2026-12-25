@@ -16,3 +16,11 @@ rayon.workspace = true
 flate2.workspace = true
 getrandom = "0.4"
 zip = { version = "9", default-features = false, features = ["deflate"] }
+ml-kem = { version = "0.3", features = ["getrandom", "zeroize"] }
+x25519-dalek = { version = "3", features = ["static_secrets", "zeroize"] }
+aes-gcm = "0.11"
+argon2 = "0.6"
+hkdf = "0.13"
+sha2 = "0.11"
+zeroize = "1"
+serde_json.workspace = true

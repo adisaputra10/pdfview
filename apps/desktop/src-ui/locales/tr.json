@@ -6,6 +6,8 @@
   "common.done": "Bitti",
   "common.open": "Aç",
   "common.undo": "Geri Al",
+  "dialog.quit.body": "Bazı belgelerde kaydedilmemiş değişiklikler var. Çıkılıp değişiklikler atılsın mı?",
+  "dialog.quit.discard": "At ve Çık",
   "dialog.unlock.body": "Bu PDF şifrelenmiş. Açmak için parolasını girin.",
   "dialog.unlock.open": "Kilidi aç ve aç",
   "dialog.unlock.status": "PDF'yi açmak için parola gerekli",

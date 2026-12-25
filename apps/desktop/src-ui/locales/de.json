@@ -6,6 +6,8 @@
   "common.done": "Fertig",
   "common.open": "Öffnen",
   "common.undo": "Rückgängig",
+  "dialog.quit.body": "Einige Dokumente enthalten nicht gespeicherte Änderungen. Beenden und verwerfen?",
+  "dialog.quit.discard": "Verwerfen & beenden",
   "dialog.unlock.body": "Dieses PDF ist verschlüsselt. Geben Sie das Passwort ein, um es zu öffnen.",
   "dialog.unlock.open": "Entsperren & öffnen",
   "dialog.unlock.status": "Passwort zum Öffnen des PDFs erforderlich",

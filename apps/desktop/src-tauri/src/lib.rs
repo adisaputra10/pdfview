@@ -1,5 +1,13 @@
 #![forbid(unsafe_code)]
 
+mod chat;
+mod codex;
+mod keys;
+mod protect_pqc;
+mod providers;
+mod research;
+mod signin;
+
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use pdf_core::{
     BookmarkItem, CompressOptions, CompressPreset, CompressionReport, CropMargins, FormFieldInfo,
@@ -30,6 +38,7 @@ use tauri::{
 static TEMP_SEQ: AtomicU64 = AtomicU64::new(1);
 static FRONTEND_READY: AtomicBool = AtomicBool::new(false);
 static TRAY_ACTIVE: AtomicBool = AtomicBool::new(false);
+static HAS_UNSAVED: AtomicBool = AtomicBool::new(false);
 
 struct StartupFiles(Mutex<Vec<String>>);
 
@@ -166,6 +175,21 @@ async fn cmd_update_metadata(
 }
 
 #[tauri::command]
+fn cmd_set_unsaved(unsaved: bool) {
+    HAS_UNSAVED.store(unsaved, Ordering::SeqCst);
+}
+
+/// Ask the UI to confirm when there are unsaved edits. Returns `true` if it did.
+fn confirm_quit_in_ui(app: &tauri::AppHandle) -> bool {
+    let ask = HAS_UNSAVED.load(Ordering::SeqCst) && FRONTEND_READY.load(Ordering::SeqCst);
+    if ask {
+        show_main_window(app);
+        let _ = app.emit("tray-action", "quit");
+    }
+    ask
+}
+
+#[tauri::command]
 fn cmd_quit_app(app: tauri::AppHandle) {
     cleanup_session_temp();
     app.exit(0);
@@ -237,7 +261,12 @@ async fn cmd_copy_file(from: String, to: String) -> Result<(), String> {
             std::process::id(),
             TEMP_SEQ.fetch_add(1, Ordering::Relaxed)
         ));
-        std::fs::copy(&src, &tmp).map_err(|e| e.to_string())?;
+        let copied = std::fs::File::open(&src)
+            .and_then(|mut from| std::io::copy(&mut from, &mut std::fs::File::create(&tmp)?));
+        if let Err(err) = copied {
+            let _ = std::fs::remove_file(&tmp);
+            return Err(err.to_string());
+        }
         if let Err(err) = std::fs::rename(&tmp, &dst) {
             let _ = std::fs::remove_file(&tmp);
             return Err(err.to_string());
@@ -1039,7 +1068,7 @@ pub fn run() {
                         show_main_window(app);
                         let _ = app.emit("tray-action", "images_to_pdf");
                     }
-                    "quit" => {
+                    "quit" if !confirm_quit_in_ui(app) => {
                         cleanup_session_temp();
                         app.exit(0);
                     }
@@ -1076,6 +1105,8 @@ pub fn run() {
                 if cfg!(target_os = "windows") && TRAY_ACTIVE.load(Ordering::SeqCst) {
                     api.prevent_close();
                     let _ = window.hide();
+                } else if confirm_quit_in_ui(window.app_handle()) {
+                    api.prevent_close();
                 } else {
                     cleanup_session_temp();
                 }
@@ -1086,6 +1117,24 @@ pub fn run() {
             cmd_toggle_fullscreen,
             cmd_update_metadata,
             cmd_quit_app,
+            cmd_set_unsaved,
+            chat::cmd_list_folder_pdfs,
+            chat::cmd_prepare_chunks,
+            chat::cmd_llm_models,
+            chat::cmd_ask_documents,
+            signin::cmd_claude_login,
+            signin::cmd_auth_status,
+            protect_pqc::cmd_pqc_new_key,
+            protect_pqc::cmd_pqc_key_info,
+            protect_pqc::cmd_pqc_seal,
+            protect_pqc::cmd_pqc_open,
+            keys::cmd_key_save,
+            keys::cmd_key_delete,
+            keys::cmd_key_saved,
+            signin::cmd_auth_logout,
+            codex::cmd_codex_login,
+            research::cmd_research_study,
+            research::cmd_research_review,
             cmd_create_temp_output,
             cmd_copy_file,
             cmd_inspect_pdf,

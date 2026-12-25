@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 
 pub mod annotate;
+pub mod chunk;
 pub mod compress;
 pub mod convert;
 pub mod edit_in_place;
@@ -9,6 +10,7 @@ pub mod forms_bookmarks;
 pub mod inspect;
 pub mod organize;
 mod page;
+pub mod pqc;
 pub mod pro_tools;
 pub mod protect;
 pub mod redact;
@@ -86,6 +88,7 @@ pub(crate) fn write_atomic(
 }
 
 pub use annotate::{RgbColor, add_highlight_rect, add_stamp, add_text_annotation, add_watermark};
+pub use chunk::{Chunk, chunk_pdf, list_pdfs, rank_passages, split_text};
 pub use compress::{CompressOptions, CompressPreset, CompressionReport, compress_pdf};
 pub use convert::{create_sample_pdf, docx_to_pdf, images_to_pdf};
 pub use edit_in_place::{

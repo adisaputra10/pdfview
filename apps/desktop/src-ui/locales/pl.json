@@ -6,6 +6,8 @@
   "common.done": "Gotowe",
   "common.open": "Otwórz",
   "common.undo": "Cofnij",
+  "dialog.quit.body": "Niektóre dokumenty mają niezapisane zmiany. Zakończyć i je odrzucić?",
+  "dialog.quit.discard": "Odrzuć i zakończ",
   "dialog.unlock.body": "Ten plik PDF jest zaszyfrowany. Wprowadź hasło, aby go otworzyć.",
   "dialog.unlock.open": "Odblokuj i otwórz",
   "dialog.unlock.status": "Wymagane hasło do otwarcia PDF",

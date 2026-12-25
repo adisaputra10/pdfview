@@ -6,6 +6,8 @@
   "common.done": "पूर्ण",
   "common.open": "खोलें",
   "common.undo": "पूर्ववत करें",
+  "dialog.quit.body": "कुछ दस्तावेज़ों में असहेजे बदलाव हैं। बंद करें और उन्हें छोड़ दें?",
+  "dialog.quit.discard": "छोड़ें और बंद करें",
   "dialog.unlock.body": "यह PDF एन्क्रिप्टेड है। इसे खोलने के लिए पासवर्ड दर्ज करें।",
   "dialog.unlock.open": "अनलॉक करें और खोलें",
   "dialog.unlock.status": "PDF खोलने के लिए पासवर्ड आवश्यक है",

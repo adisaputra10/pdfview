@@ -6,6 +6,8 @@
   "common.done": "تم",
   "common.open": "فتح",
   "common.undo": "تراجع",
+  "dialog.quit.body": "توجد مستندات بتعديلات غير محفوظة. هل تريد الإنهاء وتجاهلها؟",
+  "dialog.quit.discard": "تجاهل وإنهاء",
   "dialog.unlock.body": "ملف PDF هذا مشفّر. أدخل كلمة المرور لفتحه.",
   "dialog.unlock.open": "إلغاء القفل والفتح",
   "dialog.unlock.status": "كلمة المرور مطلوبة لفتح PDF",

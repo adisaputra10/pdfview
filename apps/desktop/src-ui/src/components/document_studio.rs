@@ -1,11 +1,13 @@
 use crate::components::organize_grid_view::OrganizeGridView;
+use crate::components::pqc_dialog::PqcDialogState;
 use crate::components::signature_modal::SignatureModal;
+use crate::components::space_chat::FileChatPanel;
 use crate::i18n::use_i18n;
 use crate::icons::*;
 use crate::tauri_api::{
     self, BookmarkItem, CompareReport, CropMargins, EditableImageBlock, EditableTextBlock,
-    FormFieldInfo, HeaderFooterConfig, NormPoint, NormalizedRect, PageEditableContent,
-    PageTransform, PdfSummary, PreflightReport, RenderedPage, RgbColor, SearchHit, format_bytes,
+    FormFieldInfo, HeaderFooterConfig, NormPoint, NormalizedRect, PageEditableContent, PdfSummary,
+    PreflightReport, RenderedPage, RgbColor, SearchHit, format_bytes,
 };
 use crate::types::{OpenTab, OrganizeGridItem, StatusKind};
 use leptos::prelude::*;
@@ -288,7 +290,11 @@ fn measure_text_width_at_100px(
     })
 }
 
-fn copy_to_clipboard(text: &str) -> bool {
+fn file_base_name(path: &str) -> String {
+    path.rsplit(['\\', '/']).next().unwrap_or(path).to_string()
+}
+
+pub(crate) fn copy_to_clipboard(text: &str) -> bool {
     let Some(win) = web_sys::window() else {
         return false;
     };
@@ -308,7 +314,9 @@ fn copy_to_clipboard(text: &str) -> bool {
 #[component]
 pub fn DocumentStudio(
     tab: Signal<OpenTab>,
-    on_apply_edit: Callback<(String, String)>,
+    on_apply_edit: Callback<(String, String, String)>,
+    on_pending_pages: Callback<(String, Option<Vec<OrganizeGridItem>>)>,
+    on_apply_pages: Callback<()>,
     on_undo: Callback<()>,
     on_redo: Callback<()>,
     on_save: Callback<()>,
@@ -318,7 +326,10 @@ pub fn DocumentStudio(
 ) -> impl IntoView {
     let i18n = use_i18n();
     let initial_tab = tab.get_untracked();
-    let initial_pages = build_page_items(&initial_tab);
+    let initial_pages = initial_tab
+        .pending_pages
+        .clone()
+        .unwrap_or_else(|| build_page_items(&initial_tab));
     let initial_split = format!("1-{}", initial_tab.meta.page_count.clamp(1, 2));
 
     // Layout & active mode signals
@@ -355,7 +366,7 @@ pub fn DocumentStudio(
 
     // Pages & render state
     let (pages, set_pages) = signal::<Vec<OrganizeGridItem>>(initial_pages);
-    let (dirty_order, set_dirty_order) = signal(false);
+    let (dirty_order, set_dirty_order) = signal(initial_tab.pending_pages.is_some());
     let (active_index, set_active_index) = signal::<usize>(0);
     let (zoom, set_zoom) = signal::<f32>(1.2);
     let (visual_zoom, set_visual_zoom) = signal::<f32>(1.2);
@@ -366,6 +377,8 @@ pub fn DocumentStudio(
     let (loading_page, set_loading_page) = signal(false);
     let (thumbnails, set_thumbnails) = signal::<HashMap<u32, String>>(HashMap::new());
     let (busy, set_busy) = signal(false);
+    let (chat_open, set_chat_open) = signal(false);
+    let pqc_dialog = expect_context::<PqcDialogState>();
 
     // Tool configuration parameters
     let (split_spec, set_split_spec) = signal(initial_split);
@@ -487,6 +500,19 @@ pub fn DocumentStudio(
         }
     };
 
+    // Hand the page list to the tab, so Save, Quit and tab switches see the change.
+    let commit_pages = move || {
+        let (id, page_count) = tab.with_untracked(|t| (t.id.clone(), t.meta.page_count));
+        let list = pages.get_untracked();
+        let unchanged = list.len() == page_count as usize
+            && list
+                .iter()
+                .enumerate()
+                .all(|(i, p)| p.source_page as usize == i + 1 && p.rotate_delta % 360 == 0);
+        set_dirty_order.set(!unchanged);
+        on_pending_pages.run((id, (!unchanged).then_some(list)));
+    };
+
     // Helper: rotate a page in the local page list
     let rotate_page = move |idx: usize| {
         set_pages.update(|list| {
@@ -494,7 +520,7 @@ pub fn DocumentStudio(
                 p.rotate_delta = (p.rotate_delta + 90) % 360;
             }
         });
-        set_dirty_order.set(true);
+        commit_pages();
     };
 
     let move_page = move |idx: usize, dir: isize| {
@@ -508,7 +534,7 @@ pub fn DocumentStudio(
             list.swap(idx, target);
         });
         set_active_index.set(target);
-        set_dirty_order.set(true);
+        commit_pages();
     };
 
     let delete_page = move |idx: usize| {
@@ -527,20 +553,24 @@ pub fn DocumentStudio(
                 *c = max_idx;
             }
         });
-        set_dirty_order.set(true);
+        commit_pages();
     };
 
     Effect::new(move |_| {
         let current = tab.get();
         let tab_changed = current.id != last_tab_id.get_value();
         let path = current.meta.file_path.clone();
-        if tab_changed || path != last_file_path.get_value() {
+        let discarded = current.pending_pages.is_none() && dirty_order.get_untracked();
+        if tab_changed || path != last_file_path.get_value() || discarded {
             last_tab_id.set_value(current.id.clone());
             last_file_path.set_value(path);
-            let new_pages = build_page_items(&current);
+            let new_pages = current
+                .pending_pages
+                .clone()
+                .unwrap_or_else(|| build_page_items(&current));
             let page_count = current.meta.page_count;
             set_pages.set(new_pages);
-            set_dirty_order.set(false);
+            set_dirty_order.set(current.pending_pages.is_some());
             if tab_changed {
                 set_active_index.set(0);
                 set_rendered.set(None);
@@ -633,13 +663,16 @@ pub fn DocumentStudio(
                         set_busy.set(true);
                         wasm_bindgen_futures::spawn_local(async move {
                             match tauri_api::create_temp_output("blank").await {
-                                Ok(out) => match tauri_api::insert_blank_page(&path, after, &out).await {
-                                    Ok(_) => on_apply_edit.run((
-                                        out,
-                                        format!("Inserted blank A4 page after page {after}"),
-                                    )),
-                                    Err(err) => on_status.run((StatusKind::Err, err)),
-                                },
+                                Ok(out) => {
+                                    match tauri_api::insert_blank_page(&path, after, &out).await {
+                                        Ok(_) => on_apply_edit.run((
+                                            path.clone(),
+                                            out,
+                                            format!("Inserted blank A4 page after page {after}"),
+                                        )),
+                                        Err(err) => on_status.run((StatusKind::Err, err)),
+                                    }
+                                }
                                 Err(err) => on_status.run((StatusKind::Err, err)),
                             }
                             set_busy.try_set(false);
@@ -688,8 +721,11 @@ pub fn DocumentStudio(
                         wasm_bindgen_futures::spawn_local(async move {
                             match tauri_api::create_temp_output("sanitize").await {
                                 Ok(out) => match tauri_api::sanitize_metadata(&path, &out).await {
-                                    Ok(_) => on_apply_edit
-                                        .run((out, "Sanitized hidden metadata".to_string())),
+                                    Ok(_) => on_apply_edit.run((
+                                        path.clone(),
+                                        out,
+                                        "Sanitized hidden metadata".to_string(),
+                                    )),
                                     Err(err) => on_status.run((StatusKind::Err, err)),
                                 },
                                 Err(err) => on_status.run((StatusKind::Err, err)),
@@ -706,8 +742,10 @@ pub fn DocumentStudio(
                                     let len = text.len();
                                     set_extracted_text.try_set(Some(text));
                                     set_right_tab.try_set(Some(RightDrawerTab::Text));
-                                    on_status
-                                        .run((StatusKind::Ok, format!("Extracted {len} characters.")));
+                                    on_status.run((
+                                        StatusKind::Ok,
+                                        format!("Extracted {len} characters."),
+                                    ));
                                 }
                                 Err(err) => on_status.run((StatusKind::Err, err)),
                             }
@@ -922,7 +960,7 @@ pub fn DocumentStudio(
                         p.rotate_delta = (p.rotate_delta + 270) % 360;
                     }
                 });
-                set_dirty_order.set(true);
+                commit_pages();
                 return;
             }
             if ctrl && (key == "=" || key == "+") {
@@ -1589,31 +1627,8 @@ pub fn DocumentStudio(
     };
 
     let handle_save_organized_live = move || {
-        let path = tab.with_untracked(|t| t.meta.file_path.clone());
-        let transforms: Vec<PageTransform> = pages.with_untracked(|list| {
-            list.iter()
-                .map(|p| PageTransform {
-                    source_page: p.source_page,
-                    rotate_delta: p.rotate_delta,
-                })
-                .collect()
-        });
-        let total = transforms.len();
-        set_busy.set(true);
-        wasm_bindgen_futures::spawn_local(async move {
-            match tauri_api::create_temp_output("organize").await {
-                Ok(out) => match tauri_api::save_organized(&path, &transforms, &out).await {
-                    Ok(_) => {
-                        on_apply_edit
-                            .run((out, format!("Applied page organization ({total} pages)")));
-                        set_organize_grid_open.try_set(false);
-                    }
-                    Err(err) => on_status.run((StatusKind::Err, err)),
-                },
-                Err(err) => on_status.run((StatusKind::Err, err)),
-            }
-            set_busy.try_set(false);
-        });
+        set_organize_grid_open.set(false);
+        on_apply_pages.run(());
     };
 
     let handle_insert_blank_page = move |after_page_1_based: u32| {
@@ -1624,6 +1639,7 @@ pub fn DocumentStudio(
                 Ok(out) => {
                     match tauri_api::insert_blank_page(&path, after_page_1_based, &out).await {
                         Ok(_) => on_apply_edit.run((
+                            path.clone(),
                             out,
                             format!("Inserted blank A4 page after page {after_page_1_based}"),
                         )),
@@ -1672,12 +1688,14 @@ pub fn DocumentStudio(
                 return;
             }
             set_busy.try_set(true);
-            let mut inputs = vec![path];
+            let mut inputs = vec![path.clone()];
             inputs.extend(picked);
             let total = inputs.len();
             match tauri_api::create_temp_output("merge").await {
                 Ok(out) => match tauri_api::merge_pdfs(&inputs, &out).await {
-                    Ok(_) => on_apply_edit.run((out, format!("Combined {total} PDFs"))),
+                    Ok(_) => {
+                        on_apply_edit.run((path.clone(), out, format!("Combined {total} PDFs")))
+                    }
                     Err(err) => on_status.run((StatusKind::Err, err)),
                 },
                 Err(err) => on_status.run((StatusKind::Err, err)),
@@ -1776,7 +1794,9 @@ pub fn DocumentStudio(
         wasm_bindgen_futures::spawn_local(async move {
             match tauri_api::create_temp_output("forms").await {
                 Ok(out) => match tauri_api::fill_form_fields(&path, &values, &out).await {
-                    Ok(_) => on_apply_edit.run((out, "Filled PDF form fields".to_string())),
+                    Ok(_) => {
+                        on_apply_edit.run((path.clone(), out, "Filled PDF form fields".to_string()))
+                    }
                     Err(err) => on_status.run((StatusKind::Err, err)),
                 },
                 Err(err) => on_status.run((StatusKind::Err, err)),
@@ -1830,7 +1850,7 @@ pub fn DocumentStudio(
                 )
                 .await
                 {
-                    Ok(()) => on_apply_edit.run((out, label.to_string())),
+                    Ok(()) => on_apply_edit.run((path.clone(), out, label.to_string())),
                     Err(err) => on_status.run((StatusKind::Err, err)),
                 },
                 Err(err) => on_status.run((StatusKind::Err, err)),
@@ -1851,8 +1871,11 @@ pub fn DocumentStudio(
             match tauri_api::create_temp_output("fnr").await {
                 Ok(out) => {
                     match tauri_api::find_replace_text(&path, &find, &replace, None, &out).await {
-                        Ok(count) => on_apply_edit
-                            .run((out, format!("Replaced {count} occurrence(s) in place"))),
+                        Ok(count) => on_apply_edit.run((
+                            path.clone(),
+                            out,
+                            format!("Replaced {count} occurrence(s) in place"),
+                        )),
                         Err(err) => on_status.run((StatusKind::Err, err)),
                     }
                 }
@@ -1885,6 +1908,7 @@ pub fn DocumentStudio(
                 .await
                 {
                     Ok(()) => on_apply_edit.run((
+                        path.clone(),
                         out,
                         format!("Replaced embedded image ({})", target.xobject_name),
                     )),
@@ -1909,6 +1933,7 @@ pub fn DocumentStudio(
                 Ok(out) => {
                     match tauri_api::delete_pdf_image(&path, page, target.op_index, &out).await {
                         Ok(()) => on_apply_edit.run((
+                            path.clone(),
                             out,
                             format!("Deleted embedded image ({})", target.xobject_name),
                         )),
@@ -2010,7 +2035,11 @@ pub fn DocumentStudio(
                     };
                     match res {
                         Ok(()) => {
-                            on_apply_edit.run((out, format!("Applied {}", mode.label())));
+                            on_apply_edit.run((
+                                path.clone(),
+                                out,
+                                format!("Applied {}", mode.label()),
+                            ));
                             set_pending_sig.try_set(None);
                             set_pending_insert_image.try_set(None);
                             set_ink_strokes.try_set(Vec::new());
@@ -2031,7 +2060,11 @@ pub fn DocumentStudio(
         wasm_bindgen_futures::spawn_local(async move {
             match tauri_api::create_temp_output("sanitize").await {
                 Ok(out) => match tauri_api::sanitize_metadata(&path, &out).await {
-                    Ok(_) => on_apply_edit.run((out, "Sanitized hidden metadata".to_string())),
+                    Ok(_) => on_apply_edit.run((
+                        path.clone(),
+                        out,
+                        "Sanitized hidden metadata".to_string(),
+                    )),
                     Err(err) => on_status.run((StatusKind::Err, err)),
                 },
                 Err(err) => on_status.run((StatusKind::Err, err)),
@@ -2059,7 +2092,9 @@ pub fn DocumentStudio(
                 )
                 .await
                 {
-                    Ok(_) => on_apply_edit.run((out, format!("Cropped margins by {pct}%"))),
+                    Ok(_) => {
+                        on_apply_edit.run((path.clone(), out, format!("Cropped margins by {pct}%")))
+                    }
                     Err(err) => on_status.run((StatusKind::Err, err)),
                 },
                 Err(err) => on_status.run((StatusKind::Err, err)),
@@ -2086,6 +2121,7 @@ pub fn DocumentStudio(
             match tauri_api::create_temp_output("bates").await {
                 Ok(out) => match tauri_api::add_header_footer_bates(&path, &cfg, &out).await {
                     Ok(_) => on_apply_edit.run((
+                        path.clone(),
                         out,
                         "Applied headers, footers & Bates numbering".to_string(),
                     )),
@@ -2106,9 +2142,11 @@ pub fn DocumentStudio(
             match tauri_api::create_temp_output("watermark").await {
                 Ok(out) => {
                     match tauri_api::add_watermark(&path, &text, opacity, 56.0, &out).await {
-                        Ok(_) => {
-                            on_apply_edit.run((out, "Added watermark to all pages".to_string()))
-                        }
+                        Ok(_) => on_apply_edit.run((
+                            path.clone(),
+                            out,
+                            "Added watermark to all pages".to_string(),
+                        )),
                         Err(err) => on_status.run((StatusKind::Err, err)),
                     }
                 }
@@ -2148,9 +2186,20 @@ pub fn DocumentStudio(
                     Err(err) => on_status.run((StatusKind::Err, err)),
                 }
             } else {
-                match tauri_api::unlock_pdf(&path, &pw, &out).await {
-                    Ok(()) => {
-                        on_apply_edit.run((out.clone(), format!("Removed password -> {out}")));
+                let unlocked = match tauri_api::create_temp_output("unlock").await {
+                    Ok(tmp) => match tauri_api::unlock_pdf(&path, &pw, &tmp).await {
+                        Ok(()) => tauri_api::copy_file(&tmp, &out).await.map(|()| tmp),
+                        Err(err) => Err(err),
+                    },
+                    Err(err) => Err(err),
+                };
+                match unlocked {
+                    Ok(tmp) => {
+                        on_apply_edit.run((
+                            path.clone(),
+                            tmp,
+                            format!("Removed password -> {out}"),
+                        ));
                         set_password_input.try_set(String::new());
                     }
                     Err(err) => on_status.run((StatusKind::Err, err)),
@@ -2243,7 +2292,7 @@ pub fn DocumentStudio(
                     <button
                         type="button"
                         class="rail-btn"
-                        disabled=move || tab.with(|t| t.undo_stack.is_empty()) || busy.get()
+                        disabled=move || tab.with(|t| t.undo_stack.is_empty() && t.pending_pages.is_none()) || busy.get()
                         title=move || i18n.t("studio.undo_title", "Undo (Ctrl+Z)")
                         on:click=move |_| on_undo.run(())
                     >
@@ -2301,6 +2350,15 @@ pub fn DocumentStudio(
                         }
                     >
                         {svg_icon(IC_PRINT, 15, "currentColor")}
+                    </button>
+                    <button
+                        type="button"
+                        class="btn"
+                        title="Ask AI about this file"
+                        aria-pressed=move || if chat_open.get() { "true" } else { "false" }
+                        on:click=move |_| set_chat_open.update(|v| *v = !*v)
+                    >
+                        "Chat AI"
                     </button>
                     <button
                         type="button"
@@ -2529,6 +2587,16 @@ pub fn DocumentStudio(
                                 >
                                     {svg_icon(IC_LOCK, 16, "#facc15")}
                                     " " {move || i18n.t("tools.protect.label", "Protect a PDF (AES-256)")}
+                                </button>
+                                <button
+                                    type="button"
+                                    class="tool-row"
+                                    on:click=move |_| pqc_dialog.0.set(Some(tab.with_untracked(|t| {
+                                        (t.meta.file_path.clone(), file_base_name(&t.original_path))
+                                    })))
+                                >
+                                    {svg_icon(IC_LOCK, 16, "#22c55e")}
+                                    " Protect a PDF (PQC)"
                                 </button>
                                 <button
                                     type="button"
@@ -4078,7 +4146,7 @@ pub fn DocumentStudio(
                                                         .await
                                                         {
                                                             Ok(()) => on_apply_edit.run((
-                                                                out,
+                                                                path.clone(), out,
                                                                 "Updated Document Properties".to_string(),
                                                             )),
                                                             Err(err) => on_status.run((StatusKind::Err, err)),
@@ -4315,6 +4383,22 @@ pub fn DocumentStudio(
                 </aside>
             </div>
 
+            <Show when=move || chat_open.get()>
+                <FileChatPanel
+                    conversation=Signal::derive(move || tab.with(|t| t.original_path.clone()))
+                    path=Signal::derive(move || tab.with(|t| t.meta.file_path.clone()))
+                    name=Signal::derive(move || tab.with(|t| t.meta.file_name.clone()))
+                    on_source=Callback::new(move |(_, page): (String, u32)| {
+                        if let Some(index) = pages
+                            .with_untracked(|list| list.iter().position(|p| p.source_page == page))
+                        {
+                            set_active_index.set(index);
+                        }
+                    })
+                    on_close=Callback::new(move |_| set_chat_open.set(false))
+                />
+            </Show>
+
             // Full-Screen Drag-and-Drop Organize Pages Grid
             <Show when=move || organize_grid_open.get()>
                 <OrganizeGridView
@@ -4323,7 +4407,7 @@ pub fn DocumentStudio(
                     busy=busy
                     on_change_pages=Callback::new(move |next: Vec<OrganizeGridItem>| {
                         set_pages.set(next);
-                        set_dirty_order.set(true);
+                        commit_pages();
                     })
                     on_insert_blank_after=Callback::new(move |after_page: u32| {
                         handle_insert_blank_page(after_page);

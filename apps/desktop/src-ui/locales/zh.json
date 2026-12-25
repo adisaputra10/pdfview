@@ -6,6 +6,8 @@
   "common.done": "完成",
   "common.open": "打开",
   "common.undo": "撤销",
+  "dialog.quit.body": "部分文档有未保存的更改。要放弃更改并退出吗？",
+  "dialog.quit.discard": "放弃并退出",
   "dialog.unlock.body": "此 PDF 已加密。请输入密码以打开。",
   "dialog.unlock.open": "解锁并打开",
   "dialog.unlock.status": "打开 PDF 需要密码",

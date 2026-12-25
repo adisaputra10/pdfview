@@ -5,10 +5,12 @@ use crate::components::pdf_spaces_view::PdfSpacesView;
 use crate::i18n::{CUSTOM_CODE, I18n};
 use crate::icons::*;
 use crate::tauri_api::{
-    self, format_bytes, listen_tauri_event, now_hhmm, set_document_theme, storage_get,
-    storage_remove, storage_set,
+    self, PageTransform, format_bytes, listen_tauri_event, now_hhmm, set_document_theme,
+    storage_get, storage_remove, storage_set,
 };
-use crate::types::{OpenTab, RecentFileEntry, SavedSessionTab, StatusKind, StatusMsg};
+use crate::types::{
+    OpenTab, OrganizeGridItem, RecentFileEntry, SavedSessionTab, StatusKind, StatusMsg,
+};
 use leptos::prelude::*;
 use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::*;
@@ -22,6 +24,32 @@ fn normalize_path_key(path: &str) -> String {
     } else {
         trimmed.to_string()
     }
+}
+
+fn file_name_of(path: &str) -> String {
+    path.rsplit(['/', '\\']).next().unwrap_or(path).to_string()
+}
+
+/// Files Paperbat generated in temp folders. They are not a safe place to save to.
+fn is_scratch_path(path: &str) -> bool {
+    let name = file_name_of(path);
+    path.contains("paperbat-session-")
+        || name.starts_with("paperbat-template-")
+        || name == "paperbat-sample-document.pdf"
+}
+
+fn suggested_pdf_name(name: &str) -> String {
+    let stem = name.rsplit_once('.').map_or(name, |(stem, _)| stem);
+    format!("{stem}.pdf")
+}
+
+enum OpenSource {
+    File,
+    /// `path` is a decrypted temp copy of the encrypted file `source`.
+    Unlocked {
+        source: String,
+    },
+    Recovered(SavedSessionTab),
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -65,6 +93,8 @@ fn save_session_tabs(tabs: &[OpenTab]) {
             working_path: t.meta.file_path.clone(),
             file_name: t.meta.file_name.clone(),
             dirty: t.dirty,
+            save_path: t.save_path.clone(),
+            pending_pages: t.pending_pages.clone(),
         })
         .collect();
     if let Ok(json) = serde_json::to_string(&snapshot) {
@@ -271,6 +301,8 @@ pub fn App() -> impl IntoView {
     provide_context(i18n);
     let locale_input_ref = NodeRef::<leptos::html::Input>::new();
     let (tabs, set_tabs) = signal::<Vec<OpenTab>>(Vec::new());
+    crate::components::space_chat::provide_chat_state();
+    let pqc_dialog = crate::components::pqc_dialog::provide_pqc_dialog();
     let (active_tab_id, set_active_tab_id) = signal::<String>("home".to_string());
     let (recent_files, set_recent_files) = signal::<Vec<RecentFileEntry>>(load_recents());
     let (theme, set_theme) = signal::<String>(load_theme());
@@ -280,6 +312,7 @@ pub fn App() -> impl IntoView {
     let (palette_query, set_palette_query) = signal(String::new());
     let (drag_hover, set_drag_hover) = signal(false);
     let (pending_close_tab, set_pending_close_tab) = signal::<Option<String>>(None);
+    let (pending_quit, set_pending_quit) = signal(false);
     let (pending_unlock, set_pending_unlock) = signal::<Option<(String, Option<String>)>>(None);
     let (unlock_password, set_unlock_password) = signal(String::new());
     let (unlock_error, set_unlock_error) = signal::<Option<String>>(None);
@@ -319,9 +352,23 @@ pub fn App() -> impl IntoView {
         }
     });
 
+    // Tell the backend whether tray Quit / window close must ask first
+    let has_unsaved = Memo::new(move |_| tabs.with(|list| list.iter().any(|t| t.dirty)));
+    Effect::new(move |_| {
+        let unsaved = has_unsaved.get();
+        wasm_bindgen_futures::spawn_local(async move {
+            let _ = tauri_api::set_unsaved(unsaved).await;
+        });
+    });
+
     // Open a PDF path in a new or existing tab
-    let open_path_with_tool = move |path: String, initial_tool: Option<String>| {
-        let target_key = normalize_path_key(&path);
+    let open_document = move |path: String, initial_tool: Option<String>, source: OpenSource| {
+        let origin = match &source {
+            OpenSource::File => path.clone(),
+            OpenSource::Unlocked { source } => source.clone(),
+            OpenSource::Recovered(item) => item.original_path.clone(),
+        };
+        let target_key = normalize_path_key(&origin);
         let existing_id = tabs.with_untracked(|list| {
             list.iter()
                 .find(|t| {
@@ -341,88 +388,121 @@ pub fn App() -> impl IntoView {
             set_active_tab_id.set(id);
             return;
         }
-        let is_docx = path.to_ascii_lowercase().ends_with(".docx");
+        let is_docx = |p: &str| p.to_ascii_lowercase().ends_with(".docx");
         set_status.set(StatusMsg {
             kind: StatusKind::Idle,
-            text: if is_docx {
+            text: if is_docx(&path) {
                 "Converting Word document…".to_string()
             } else {
                 "Opening PDF…".to_string()
             },
         });
         wasm_bindgen_futures::spawn_local(async move {
-            let effective_path = if is_docx {
-                match tauri_api::create_temp_output("word_doc").await {
-                    Ok(tmp_pdf) => match tauri_api::docx_to_pdf(&path, &tmp_pdf).await {
-                        Ok(_) => tmp_pdf,
-                        Err(err) => {
-                            set_status.set(StatusMsg {
-                                kind: StatusKind::Err,
-                                text: format!("Could not open Word document: {err}"),
-                            });
-                            return;
-                        }
-                    },
-                    Err(err) => {
-                        set_status.set(StatusMsg {
-                            kind: StatusKind::Err,
-                            text: err,
-                        });
-                        return;
-                    }
-                }
-            } else {
-                path.clone()
+            let fail = |text: String| {
+                set_status.set(StatusMsg {
+                    kind: StatusKind::Err,
+                    text,
+                })
+            };
+            // Every tab works on its own temp copy, so undo and recovery never
+            // depend on a file that Save overwrites.
+            let working = match tauri_api::create_temp_output("open").await {
+                Ok(tmp) => tmp,
+                Err(err) => return fail(err),
             };
 
-            match tauri_api::inspect_pdf(&effective_path).await {
+            let mut content = path;
+            let mut recovered = None;
+            let mut lost_edits = false;
+            if let OpenSource::Recovered(item) = &source {
+                if item.dirty
+                    && tauri_api::copy_file(&item.working_path, &working)
+                        .await
+                        .is_ok()
+                {
+                    recovered = Some(item.clone());
+                } else {
+                    lost_edits = item.dirty;
+                    content = item
+                        .save_path
+                        .clone()
+                        .unwrap_or_else(|| item.original_path.clone());
+                }
+            }
+
+            let mut save_path = None;
+            let mut file_name = file_name_of(&origin);
+            if let Some(item) = &recovered {
+                save_path = item.save_path.clone();
+                file_name = item.file_name.clone();
+            } else if matches!(source, OpenSource::Unlocked { .. }) {
+                if let Err(err) = tauri_api::copy_file(&content, &working).await {
+                    return fail(err);
+                }
+            } else if is_docx(&content) {
+                if let Err(err) = tauri_api::docx_to_pdf(&content, &working).await {
+                    return fail(format!("Could not open Word document: {err}"));
+                }
+            } else {
+                if let Err(err) = tauri_api::copy_file(&content, &working).await {
+                    return fail(err);
+                }
+                if !is_scratch_path(&content) {
+                    save_path = Some(content.clone());
+                }
+            }
+
+            match tauri_api::inspect_pdf(&working).await {
                 Ok(mut meta) => {
-                    if is_docx {
-                        let nice_name = std::path::Path::new(&path)
-                            .file_name()
-                            .map(|s| s.to_string_lossy().to_string())
-                            .unwrap_or_else(|| meta.file_name.clone());
-                        meta.file_name = nice_name;
-                    }
+                    meta.file_name = file_name;
                     let tab_id = format!(
                         "tab-{}-{}",
                         js_sys::Date::now() as u64,
                         (js_sys::Math::random() * 10000.0) as u32
                     );
                     let entry = RecentFileEntry {
-                        path: path.clone(),
+                        path: origin.clone(),
                         name: meta.file_name.clone(),
                         pages: meta.page_count,
                         size_bytes: meta.file_size_bytes,
                         opened_at: now_hhmm(),
                         starred: recent_files
-                            .with_untracked(|r| r.iter().any(|x| x.path == path && x.starred)),
+                            .with_untracked(|r| r.iter().any(|x| x.path == origin && x.starred)),
                     };
-                    let msg = format!(
-                        "Opened {} ({} pages · {})",
-                        meta.file_name,
-                        meta.page_count,
-                        format_bytes(meta.file_size_bytes)
-                    );
-                    let new_tab = OpenTab {
+                    let msg = if lost_edits {
+                        format!(
+                            "Unsaved edits of {} could not be recovered. Opened the saved file.",
+                            meta.file_name
+                        )
+                    } else {
+                        format!(
+                            "Opened {} ({} pages · {})",
+                            meta.file_name,
+                            meta.page_count,
+                            format_bytes(meta.file_size_bytes)
+                        )
+                    };
+                    let mut new_tab = OpenTab {
                         id: tab_id.clone(),
-                        original_path: if is_docx {
-                            effective_path
-                        } else {
-                            path.clone()
-                        },
+                        original_path: origin.clone(),
+                        save_path,
+                        saved_path: recovered.is_none().then(|| working.clone()),
                         meta,
                         undo_stack: Vec::new(),
                         redo_stack: Vec::new(),
                         dirty: false,
                         initial_tool,
+                        pending_pages: recovered.as_ref().and_then(|r| r.pending_pages.clone()),
                     };
+                    new_tab.refresh_dirty();
                     set_tabs.update(|list| list.push(new_tab));
                     set_active_tab_id.set(tab_id);
-                    set_recent_files.update(|list| {
-                        list.retain(|x| x.path != path);
-                        list.insert(0, entry);
-                    });
+                    if !origin.contains("paperbat-session-") {
+                        set_recent_files.update(|list| {
+                            list.retain(|x| x.path != origin);
+                            list.insert(0, entry);
+                        });
+                    }
                     set_recoverable_session.set(Vec::new());
                     set_status.set(StatusMsg {
                         kind: StatusKind::Ok,
@@ -433,20 +513,21 @@ pub fn App() -> impl IntoView {
                     if err == "PASSWORD_REQUIRED" {
                         set_unlock_password.set(String::new());
                         set_unlock_error.set(None);
-                        set_pending_unlock.set(Some((path, initial_tool)));
+                        set_pending_unlock.set(Some((content, initial_tool)));
                         set_status.set(StatusMsg {
                             kind: StatusKind::Idle,
                             text: i18n.t("dialog.unlock.status", "Password required to open PDF"),
                         });
                     } else {
-                        set_status.set(StatusMsg {
-                            kind: StatusKind::Err,
-                            text: err,
-                        });
+                        fail(err);
                     }
                 }
             }
         });
+    };
+
+    let open_path_with_tool = move |path: String, initial_tool: Option<String>| {
+        open_document(path, initial_tool, OpenSource::File);
     };
 
     let open_path_cb = Callback::new(move |path: String| {
@@ -534,6 +615,11 @@ pub fn App() -> impl IntoView {
     });
 
     let quick_action_cb = Callback::new(move |tool: String| {
+        // Its own dialog: opening a .pbq needs no document first.
+        if tool == "protect_pqc" {
+            pqc_dialog.0.set(Some(Default::default()));
+            return;
+        }
         wasm_bindgen_futures::spawn_local(async move {
             if let Some(path) = tauri_api::pick_open_pdf().await {
                 open_path_with_tool(path, Some(tool));
@@ -549,36 +635,79 @@ pub fn App() -> impl IntoView {
         });
     });
 
-    // Apply live edit -> push current file onto undo stack
-    let apply_edit_cb = Callback::new(move |(new_path, label): (String, String)| {
-        let cur_id = active_tab_id.get_untracked();
-        wasm_bindgen_futures::spawn_local(async move {
-            match tauri_api::inspect_pdf(&new_path).await {
-                Ok(new_meta) => {
-                    set_tabs.update(|list| {
-                        if let Some(tab) = list.iter_mut().find(|t| t.id == cur_id) {
-                            let prev_path = tab.meta.file_path.clone();
-                            tab.undo_stack.push(prev_path);
-                            tab.redo_stack.clear();
-                            tab.meta = new_meta;
-                            tab.dirty = true;
-                        }
-                    });
-                    set_status.set(StatusMsg {
-                        kind: StatusKind::Ok,
-                        text: format!("{label} — Ctrl+Z to Undo · Ctrl+S to Save"),
-                    });
+    // Apply live edit -> push current file onto undo stack.
+    // The tab is found by the file the edit was made from, not by which tab is
+    // active when the backend job finishes.
+    let apply_edit_cb = Callback::new(
+        move |(source_path, new_path, label): (String, String, String)| {
+            wasm_bindgen_futures::spawn_local(async move {
+                match tauri_api::inspect_pdf(&new_path).await {
+                    Ok(new_meta) => {
+                        let mut applied = false;
+                        let mut blocked_by_pending = false;
+                        set_tabs.update(|list| {
+                            if let Some(tab) =
+                                list.iter_mut().find(|t| t.meta.file_path == source_path)
+                            {
+                                if tab.pending_pages.is_some()
+                                    && new_meta.page_count != tab.meta.page_count
+                                {
+                                    blocked_by_pending = true;
+                                    return;
+                                }
+                                tab.undo_stack.push(source_path.clone());
+                                tab.redo_stack.clear();
+                                tab.show_version(new_meta);
+                                applied = true;
+                            }
+                        });
+                        set_status.set(if applied {
+                            StatusMsg {
+                                kind: StatusKind::Ok,
+                                text: format!("{label} — Ctrl+Z to Undo · Ctrl+S to Save"),
+                            }
+                        } else if blocked_by_pending {
+                            StatusMsg {
+                                kind: StatusKind::Err,
+                                text: format!("{label}: not applied, use Apply Page Order first"),
+                            }
+                        } else {
+                            StatusMsg {
+                                kind: StatusKind::Err,
+                                text: format!(
+                                    "{label}: not applied, the document was closed or changed meanwhile"
+                                ),
+                            }
+                        });
+                    }
+                    Err(err) => set_status.set(StatusMsg {
+                        kind: StatusKind::Err,
+                        text: err,
+                    }),
                 }
-                Err(err) => set_status.set(StatusMsg {
-                    kind: StatusKind::Err,
-                    text: err,
-                }),
-            }
-        });
-    });
+            });
+        },
+    );
 
     let undo_cb = Callback::new(move |_: ()| {
         let cur_id = active_tab_id.get_untracked();
+        let has_pending = tabs.with_untracked(|list| {
+            list.iter()
+                .any(|t| t.id == cur_id && t.pending_pages.is_some())
+        });
+        if has_pending {
+            set_tabs.update(|list| {
+                if let Some(tab) = list.iter_mut().find(|t| t.id == cur_id) {
+                    tab.pending_pages = None;
+                    tab.refresh_dirty();
+                }
+            });
+            set_status.set(StatusMsg {
+                kind: StatusKind::Ok,
+                text: "Discarded unapplied page changes".to_string(),
+            });
+            return;
+        }
         let target = tabs.with_untracked(|list| {
             list.iter()
                 .find(|t| t.id == cur_id)
@@ -591,11 +720,11 @@ pub fn App() -> impl IntoView {
             if let Ok(meta) = tauri_api::inspect_pdf(&prev_path).await {
                 set_tabs.update(|list| {
                     if let Some(tab) = list.iter_mut().find(|t| t.id == cur_id)
-                        && let Some(popped) = tab.undo_stack.pop()
+                        && tab.undo_stack.last() == Some(&prev_path)
                     {
+                        tab.undo_stack.pop();
                         tab.redo_stack.push(tab.meta.file_path.clone());
-                        tab.dirty = popped != tab.original_path;
-                        tab.meta = meta;
+                        tab.show_version(meta);
                     }
                 });
                 set_status.set(StatusMsg {
@@ -620,86 +749,17 @@ pub fn App() -> impl IntoView {
             if let Ok(meta) = tauri_api::inspect_pdf(&next_path).await {
                 set_tabs.update(|list| {
                     if let Some(tab) = list.iter_mut().find(|t| t.id == cur_id)
-                        && let Some(popped) = tab.redo_stack.pop()
+                        && tab.redo_stack.last() == Some(&next_path)
                     {
+                        tab.redo_stack.pop();
                         tab.undo_stack.push(tab.meta.file_path.clone());
-                        tab.dirty = popped != tab.original_path;
-                        tab.meta = meta;
+                        tab.show_version(meta);
                     }
                 });
                 set_status.set(StatusMsg {
                     kind: StatusKind::Ok,
                     text: "Redid edit".to_string(),
                 });
-            }
-        });
-    });
-
-    let save_cb = Callback::new(move |_: ()| {
-        let cur_id = active_tab_id.get_untracked();
-        let pair = tabs.with_untracked(|list| {
-            list.iter().find(|t| t.id == cur_id).map(|t| {
-                (
-                    t.meta.file_path.clone(),
-                    t.original_path.clone(),
-                    t.meta.file_name.clone(),
-                )
-            })
-        });
-        let Some((working, orig, name)) = pair else {
-            return;
-        };
-        wasm_bindgen_futures::spawn_local(async move {
-            match tauri_api::copy_file(&working, &orig).await {
-                Ok(()) => {
-                    set_tabs.update(|list| {
-                        if let Some(t) = list.iter_mut().find(|t| t.id == cur_id) {
-                            t.dirty = false;
-                        }
-                    });
-                    set_status.set(StatusMsg {
-                        kind: StatusKind::Ok,
-                        text: format!("Saved {name}"),
-                    });
-                }
-                Err(err) => set_status.set(StatusMsg {
-                    kind: StatusKind::Err,
-                    text: err,
-                }),
-            }
-        });
-    });
-
-    let save_as_cb = Callback::new(move |_: ()| {
-        let cur_id = active_tab_id.get_untracked();
-        let pair = tabs.with_untracked(|list| {
-            list.iter()
-                .find(|t| t.id == cur_id)
-                .map(|t| (t.meta.file_path.clone(), t.meta.file_name.clone()))
-        });
-        let Some((working, name)) = pair else {
-            return;
-        };
-        wasm_bindgen_futures::spawn_local(async move {
-            if let Some(dest) = tauri_api::pick_save_pdf(&name).await {
-                match tauri_api::copy_file(&working, &dest).await {
-                    Ok(()) => {
-                        set_tabs.update(|list| {
-                            if let Some(t) = list.iter_mut().find(|t| t.id == cur_id) {
-                                t.original_path = dest.clone();
-                                t.dirty = false;
-                            }
-                        });
-                        set_status.set(StatusMsg {
-                            kind: StatusKind::Ok,
-                            text: format!("Saved copy to {dest}"),
-                        });
-                    }
-                    Err(err) => set_status.set(StatusMsg {
-                        kind: StatusKind::Err,
-                        text: err,
-                    }),
-                }
             }
         });
     });
@@ -719,6 +779,163 @@ pub fn App() -> impl IntoView {
         }
     };
 
+    let pending_pages_cb = Callback::new(
+        move |(id, pending): (String, Option<Vec<OrganizeGridItem>>)| {
+            set_tabs.update(|list| {
+                if let Some(tab) = list.iter_mut().find(|t| t.id == id) {
+                    tab.pending_pages = pending;
+                    tab.refresh_dirty();
+                }
+            });
+        },
+    );
+
+    // Write a tab's unapplied page changes into a new working version.
+    // Returns the working file that holds everything the viewer shows.
+    let apply_pending = move |id: String| async move {
+        let found = tabs.with_untracked(|list| {
+            list.iter()
+                .find(|t| t.id == id)
+                .map(|t| (t.meta.file_path.clone(), t.pending_pages.clone()))
+        });
+        let Some((working, pending)) = found else {
+            return Err("The document was closed".to_string());
+        };
+        let Some(pending) = pending else {
+            return Ok(working);
+        };
+        let transforms: Vec<PageTransform> = pending
+            .iter()
+            .map(|p| PageTransform {
+                source_page: p.source_page,
+                rotate_delta: p.rotate_delta,
+            })
+            .collect();
+        let out = tauri_api::create_temp_output("organize").await?;
+        tauri_api::save_organized(&working, &transforms, &out).await?;
+        let meta = tauri_api::inspect_pdf(&out).await?;
+        let mut applied = false;
+        set_tabs.update(|list| {
+            if let Some(tab) = list.iter_mut().find(|t| {
+                t.id == id
+                    && t.meta.file_path == working
+                    && t.pending_pages.as_ref() == Some(&pending)
+            }) {
+                tab.pending_pages = None;
+                tab.undo_stack.push(working.clone());
+                tab.redo_stack.clear();
+                tab.show_version(meta);
+                applied = true;
+            }
+        });
+        if applied {
+            Ok(out)
+        } else {
+            Err("Page changes were not applied: the document changed meanwhile".to_string())
+        }
+    };
+
+    let apply_pages_cb = Callback::new(move |_: ()| {
+        let id = active_tab_id.get_untracked();
+        wasm_bindgen_futures::spawn_local(async move {
+            set_status.set(match apply_pending(id).await {
+                Ok(_) => StatusMsg {
+                    kind: StatusKind::Ok,
+                    text: "Applied page organization — Ctrl+Z to Undo · Ctrl+S to Save".to_string(),
+                },
+                Err(text) => StatusMsg {
+                    kind: StatusKind::Err,
+                    text,
+                },
+            });
+        });
+    });
+
+    // Save (or Save As when there is no permanent file yet), optionally closing the tab.
+    let save_tab = move |id: String, choose_dest: bool, close_after: bool| {
+        let found = tabs.with_untracked(|list| {
+            list.iter()
+                .find(|t| t.id == id)
+                .map(|t| (t.save_path.clone(), t.meta.file_name.clone()))
+        });
+        let Some((save_path, name)) = found else {
+            return;
+        };
+        wasm_bindgen_futures::spawn_local(async move {
+            let dest = match save_path.filter(|_| !choose_dest) {
+                Some(dest) => dest,
+                None => match tauri_api::pick_save_pdf(&suggested_pdf_name(&name)).await {
+                    Some(dest) => dest,
+                    None => return,
+                },
+            };
+            let working = match apply_pending(id.clone()).await {
+                Ok(path) => path,
+                Err(text) => {
+                    set_status.set(StatusMsg {
+                        kind: StatusKind::Err,
+                        text,
+                    });
+                    return;
+                }
+            };
+            match tauri_api::copy_file(&working, &dest).await {
+                Ok(()) => {
+                    let mut up_to_date = false;
+                    set_tabs.update(|list| {
+                        if let Some(t) = list.iter_mut().find(|t| t.id == id) {
+                            t.original_path = dest.clone();
+                            t.save_path = Some(dest.clone());
+                            t.saved_path = Some(working.clone());
+                            t.meta.file_name = file_name_of(&dest);
+                            t.refresh_dirty();
+                            up_to_date = !t.dirty;
+                        }
+                    });
+                    if close_after && up_to_date {
+                        force_close_tab(id);
+                    }
+                    set_status.set(StatusMsg {
+                        kind: StatusKind::Ok,
+                        text: format!("Saved {dest}"),
+                    });
+                }
+                Err(err) => set_status.set(StatusMsg {
+                    kind: StatusKind::Err,
+                    text: err,
+                }),
+            }
+        });
+    };
+
+    let save_cb = Callback::new(move |_: ()| {
+        save_tab(active_tab_id.get_untracked(), false, false);
+    });
+
+    let save_as_cb = Callback::new(move |_: ()| {
+        save_tab(active_tab_id.get_untracked(), true, false);
+    });
+
+    let quit_now = move || {
+        // The user chose to quit: don't offer to recover discarded edits next launch.
+        let mut current = tabs.get_untracked();
+        current.iter_mut().for_each(|t| t.dirty = false);
+        if !current.is_empty() {
+            save_session_tabs(&current);
+        }
+        wasm_bindgen_futures::spawn_local(async {
+            let _ = tauri_api::quit_app().await;
+        });
+    };
+
+    let request_quit = Callback::new(move |_: ()| {
+        if tabs.with_untracked(|list| list.iter().any(|t| t.dirty)) {
+            set_pending_quit.set(true);
+        } else {
+            quit_now();
+        }
+    });
+
     let close_tab = move |id: String| {
         let is_dirty = tabs.with_untracked(|list| list.iter().any(|t| t.id == id && t.dirty));
         if is_dirty {
@@ -729,39 +946,8 @@ pub fn App() -> impl IntoView {
     };
 
     let save_and_close_tab = move |id: String| {
-        let pair = tabs.with_untracked(|list| {
-            list.iter().find(|t| t.id == id).map(|t| {
-                (
-                    t.meta.file_path.clone(),
-                    t.original_path.clone(),
-                    t.meta.file_name.clone(),
-                )
-            })
-        });
-        let Some((working, orig, name)) = pair else {
-            set_pending_close_tab.set(None);
-            force_close_tab(id);
-            return;
-        };
-        wasm_bindgen_futures::spawn_local(async move {
-            match tauri_api::copy_file(&working, &orig).await {
-                Ok(()) => {
-                    set_pending_close_tab.set(None);
-                    force_close_tab(id);
-                    set_status.set(StatusMsg {
-                        kind: StatusKind::Ok,
-                        text: format!("Saved {name}"),
-                    });
-                }
-                Err(err) => {
-                    set_pending_close_tab.set(None);
-                    set_status.set(StatusMsg {
-                        kind: StatusKind::Err,
-                        text: err,
-                    });
-                }
-            }
-        });
+        set_pending_close_tab.set(None);
+        save_tab(id, false, true);
     };
 
     let submit_unlock = move || {
@@ -786,13 +972,14 @@ pub fn App() -> impl IntoView {
                     set_unlock_busy.set(false);
                     set_unlock_password.set(String::new());
                     set_pending_unlock.set(None);
-                    open_path_with_tool(tmp_path, tool);
+                    open_document(tmp_path, tool, OpenSource::Unlocked { source: orig_path });
                 }
                 Err(_) => {
                     set_unlock_busy.set(false);
-                    set_unlock_error.set(Some(
-                        i18n.t("dialog.unlock.wrong", "Incorrect password. Please try again."),
-                    ));
+                    set_unlock_error.set(Some(i18n.t(
+                        "dialog.unlock.wrong",
+                        "Incorrect password. Please try again.",
+                    )));
                 }
             }
         });
@@ -818,6 +1005,7 @@ pub fn App() -> impl IntoView {
             Some("open_pdf") => open_file_dialog.run(()),
             Some("combine_pdfs") => combine_files_cb.run(()),
             Some("images_to_pdf") => images_to_pdf_cb.run(()),
+            Some("quit") => request_quit.run(()),
             _ => {}
         });
 
@@ -927,9 +1115,7 @@ pub fn App() -> impl IntoView {
                         }
                     } else if ctrl && key.eq_ignore_ascii_case("q") {
                         e.prevent_default();
-                        wasm_bindgen_futures::spawn_local(async {
-                            let _ = tauri_api::quit_app().await;
-                        });
+                        request_quit.run(());
                     } else if !in_input && key == "?" {
                         e.prevent_default();
                         set_shortcuts_open.update(|v| *v = !*v);
@@ -1057,7 +1243,7 @@ pub fn App() -> impl IntoView {
                                 <div class="dropdown-divider" />
                                 <button type="button" style="color:var(--danger)" on:click=move |_| {
                                     set_menu_open.set(false);
-                                    wasm_bindgen_futures::spawn_local(async { let _ = tauri_api::quit_app().await; });
+                                    request_quit.run(());
                                 }>
                                     {move || i18n.t("menu.quit", "Quit Paperbat")}
                                 </button>
@@ -1086,7 +1272,7 @@ pub fn App() -> impl IntoView {
                     <div class="doc-tabs">
                         <For
                             each=move || tabs.get()
-                            key=|t| t.id.clone()
+                            key=|t| (t.id.clone(), t.dirty, t.meta.file_name.clone())
                             children=move |tab| {
                                 let tid = tab.id.clone();
                                 let tid_click = tab.id.clone();
@@ -1275,7 +1461,7 @@ pub fn App() -> impl IntoView {
                                 let saved = recoverable_session.get_untracked();
                                 set_recoverable_session.set(Vec::new());
                                 for item in saved {
-                                    open_path_with_tool(item.working_path, None);
+                                    open_document(String::new(), None, OpenSource::Recovered(item));
                                 }
                             }
                         >
@@ -1347,6 +1533,8 @@ pub fn App() -> impl IntoView {
                             <DocumentStudio
                                 tab=tab_sig
                                 on_apply_edit=apply_edit_cb
+                                on_pending_pages=pending_pages_cb
+                                on_apply_pages=apply_pages_cb
                                 on_undo=undo_cb
                                 on_redo=redo_cb
                                 on_save=save_cb
@@ -1385,6 +1573,8 @@ pub fn App() -> impl IntoView {
                     </div>
                 </div>
             </Show>
+
+            <crate::components::pqc_dialog::PqcDialog on_open_pdf=open_path_cb />
 
             // Ctrl+K Command Palette Modal
             <Show when=move || palette_open.get()>
@@ -1471,6 +1661,45 @@ pub fn App() -> impl IntoView {
                             <div><kbd>"T"</kbd>" / "<kbd>"U"</kbd>" / "<kbd>"S"</kbd>" / "<kbd>"D"</kbd>" "{move || i18n.t("shortcuts.annotate", "Annotate")}</div>
                             <div><kbd>"F4"</kbd>" / "<kbd>"F8"</kbd>" "{move || i18n.t("shortcuts.sidebars", "Toggle Sidebars")}</div>
                             <div><kbd>"Ctrl+W"</kbd>" / "<kbd>"?"</kbd>" "{move || i18n.t("shortcuts.close_help", "Close Tab / Help")}</div>
+                        </div>
+                    </div>
+                </div>
+            </Show>
+
+            // Quit With Unsaved Changes Confirmation Modal
+            <Show when=move || pending_quit.get()>
+                <div class="modal-backdrop" on:click=move |_| set_pending_quit.set(false)>
+                    <div class="modal" style="max-width:440px;width:92%" on:click=move |e| e.stop_propagation()>
+                        <div class="modal-header">
+                            <h3>{move || i18n.t("dialog.unsaved.title", "Unsaved Changes")}</h3>
+                            <button type="button" class="mini-btn" on:click=move |_| set_pending_quit.set(false)>
+                                {svg_icon(IC_X, 15, "currentColor")}
+                            </button>
+                        </div>
+                        <p style="font-size:13px;color:var(--text-muted);line-height:1.45">
+                            {move || i18n.t("dialog.quit.body", "Some documents have unsaved edits. Quit and discard them?")}
+                        </p>
+                        <ul style="font-size:13px">
+                            {move || tabs.get()
+                                .into_iter()
+                                .filter(|t| t.dirty)
+                                .map(|t| view! { <li>{t.meta.file_name}</li> })
+                                .collect_view()}
+                        </ul>
+                        <div class="modal-actions">
+                            <button type="button" class="btn" on:click=move |_| set_pending_quit.set(false)>
+                                {move || i18n.t("common.cancel", "Cancel")}
+                            </button>
+                            <button
+                                type="button"
+                                class="btn btn-danger"
+                                on:click=move |_| {
+                                    set_pending_quit.set(false);
+                                    quit_now();
+                                }
+                            >
+                                {move || i18n.t("dialog.quit.discard", "Discard & Quit")}
+                            </button>
                         </div>
                     </div>
                 </div>

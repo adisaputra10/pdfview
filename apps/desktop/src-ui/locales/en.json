@@ -6,6 +6,8 @@
   "common.done": "Done",
   "common.open": "Open",
   "common.undo": "Undo",
+  "dialog.quit.body": "Some documents have unsaved edits. Quit and discard them?",
+  "dialog.quit.discard": "Discard & Quit",
   "dialog.unlock.body": "This PDF is encrypted. Enter its password to open it.",
   "dialog.unlock.open": "Unlock & Open",
   "dialog.unlock.status": "Password required to open PDF",

@@ -6,6 +6,8 @@
   "common.done": "Selesai",
   "common.open": "Buka",
   "common.undo": "Urungkan",
+  "dialog.quit.body": "Ada dokumen dengan perubahan yang belum disimpan. Keluar dan buang perubahan?",
+  "dialog.quit.discard": "Buang & Keluar",
   "dialog.unlock.body": "PDF ini terenkripsi. Masukkan kata sandinya untuk membuka.",
   "dialog.unlock.open": "Buka kunci & buka",
   "dialog.unlock.status": "Kata sandi diperlukan untuk membuka PDF",

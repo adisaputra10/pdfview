@@ -6,6 +6,8 @@
   "common.done": "Listo",
   "common.open": "Abrir",
   "common.undo": "Deshacer",
+  "dialog.quit.body": "Algunos documentos tienen cambios sin guardar. ¿Salir y descartarlos?",
+  "dialog.quit.discard": "Descartar y salir",
   "dialog.unlock.body": "Este PDF está cifrado. Introduce su contraseña para abrirlo.",
   "dialog.unlock.open": "Desbloquear y abrir",
   "dialog.unlock.status": "Se requiere contraseña para abrir el PDF",

@@ -6,6 +6,8 @@
   "common.done": "Terminé",
   "common.open": "Ouvrir",
   "common.undo": "Annuler",
+  "dialog.quit.body": "Certains documents contiennent des modifications non enregistrées. Quitter et les ignorer ?",
+  "dialog.quit.discard": "Ignorer et quitter",
   "dialog.unlock.body": "Ce PDF est chiffré. Saisissez son mot de passe pour l'ouvrir.",
   "dialog.unlock.open": "Déverrouiller et ouvrir",
   "dialog.unlock.status": "Mot de passe requis pour ouvrir le PDF",

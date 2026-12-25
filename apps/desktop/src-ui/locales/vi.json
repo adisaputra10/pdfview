@@ -6,6 +6,8 @@
   "common.done": "Xong",
   "common.open": "Mở",
   "common.undo": "Hoàn tác",
+  "dialog.quit.body": "Một số tài liệu có thay đổi chưa lưu. Thoát và hủy bỏ?",
+  "dialog.quit.discard": "Hủy & Thoát",
   "dialog.unlock.body": "Tệp PDF này đã được mã hóa. Nhập mật khẩu để mở.",
   "dialog.unlock.open": "Mở khóa & Mở",
   "dialog.unlock.status": "Cần mật khẩu để mở PDF",

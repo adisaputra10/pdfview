@@ -15,15 +15,36 @@ pub struct RecentFileEntry {
 #[derive(Debug, Clone, PartialEq)]
 pub struct OpenTab {
     pub id: String,
+    /// File the user opened; used for recents and duplicate-tab detection.
     pub original_path: String,
+    /// Where Ctrl+S writes. `None` means there is no permanent file yet (Save As).
+    pub save_path: Option<String>,
+    /// Working file whose content matches what is on disk. Never the user's own file.
+    pub saved_path: Option<String>,
     pub meta: PdfMetadata,
     pub undo_stack: Vec<String>,
     pub redo_stack: Vec<String>,
     pub dirty: bool,
     pub initial_tool: Option<String>,
+    /// Page order / rotation changes shown in the viewer but not yet written to a file.
+    pub pending_pages: Option<Vec<OrganizeGridItem>>,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+impl OpenTab {
+    pub fn refresh_dirty(&mut self) {
+        self.dirty = self.pending_pages.is_some()
+            || self.saved_path.as_deref() != Some(self.meta.file_path.as_str());
+    }
+
+    /// Switch to another working version while keeping the document's display name.
+    pub fn show_version(&mut self, mut meta: PdfMetadata) {
+        meta.file_name = std::mem::take(&mut self.meta.file_name);
+        self.meta = meta;
+        self.refresh_dirty();
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct OrganizeGridItem {
     pub id: String,
     pub source_page: u32,
@@ -49,4 +70,8 @@ pub struct SavedSessionTab {
     pub working_path: String,
     pub file_name: String,
     pub dirty: bool,
+    #[serde(default)]
+    pub save_path: Option<String>,
+    #[serde(default)]
+    pub pending_pages: Option<Vec<OrganizeGridItem>>,
 }

@@ -243,6 +243,16 @@ const ALL_TOOLS_CATEGORIES: &[ToolCategory] = &[
                 icon: IC_LOCK,
             },
             ToolDef {
+                id: "protect_pqc",
+                label: "Protect PDF (PQC)",
+                description: "Protect a PDF for a recipient with post-quantum keys (ML-KEM), or open a .pbq file.",
+                color: "#22c55e",
+                keywords: &[
+                    "protect", "pqc", "quantum", "ml-kem", "kyber", "pbq", "encrypt",
+                ],
+                icon: IC_LOCK,
+            },
+            ToolDef {
                 id: "unlock",
                 label: "Unlock PDF",
                 description: "Remove password protection from a PDF you have access to.",

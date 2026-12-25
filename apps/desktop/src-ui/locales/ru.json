@@ -6,6 +6,8 @@
   "common.done": "Готово",
   "common.open": "Открыть",
   "common.undo": "Отменить",
+  "dialog.quit.body": "В некоторых документах есть несохранённые изменения. Выйти и отменить их?",
+  "dialog.quit.discard": "Отменить и выйти",
   "dialog.unlock.body": "Этот PDF зашифрован. Введите пароль, чтобы открыть его.",
   "dialog.unlock.open": "Разблокировать и открыть",
   "dialog.unlock.status": "Для открытия PDF требуется пароль",

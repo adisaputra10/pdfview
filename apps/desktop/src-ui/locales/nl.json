@@ -6,6 +6,8 @@
   "common.done": "Gereed",
   "common.open": "Openen",
   "common.undo": "Ongedaan maken",
+  "dialog.quit.body": "Sommige documenten hebben niet-opgeslagen wijzigingen. Afsluiten en negeren?",
+  "dialog.quit.discard": "Negeren & afsluiten",
   "dialog.unlock.body": "Deze PDF is versleuteld. Voer het wachtwoord in om te openen.",
   "dialog.unlock.open": "Ontgrendelen & openen",
   "dialog.unlock.status": "Wachtwoord vereist om PDF te openen",

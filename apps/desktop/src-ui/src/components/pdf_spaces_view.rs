@@ -1,3 +1,4 @@
+use crate::components::space_chat::{DocChat, FileChatPanel};
 use crate::i18n::use_i18n;
 use crate::icons::*;
 use crate::tauri_api::{
@@ -72,6 +73,8 @@ pub fn PdfSpacesView(
     let (query, set_query) = signal(String::new());
     let (cross_hits, set_cross_hits) = signal::<Vec<CrossFileHit>>(Vec::new());
     let (busy, set_busy) = signal(false);
+    // (path, name) of the file whose own chat panel is open.
+    let (chat_file, set_chat_file) = signal::<Option<(String, String)>>(None);
 
     // Persist spaces to localStorage whenever they change
     Effect::new(move |_| {
@@ -157,7 +160,7 @@ pub fn PdfSpacesView(
         }
     };
 
-    let handle_add_files = move |_| {
+    let add_paths = move |from_folder: bool| {
         let target_space_id = active_space_id.get_untracked();
         let existing_paths: Vec<String> = active_files
             .get_untracked()
@@ -166,7 +169,26 @@ pub fn PdfSpacesView(
             .collect();
 
         wasm_bindgen_futures::spawn_local(async move {
-            let picked = tauri_api::pick_multiple_pdfs().await;
+            let picked = if from_folder {
+                let Some(folder) = tauri_api::pick_folder().await else {
+                    return;
+                };
+                match tauri_api::list_folder_pdfs(&folder).await {
+                    Ok(found) => {
+                        if found.is_empty() {
+                            on_status
+                                .run((StatusKind::Err, "No PDF files in that folder.".to_string()));
+                        }
+                        found
+                    }
+                    Err(err) => {
+                        on_status.run((StatusKind::Err, err));
+                        return;
+                    }
+                }
+            } else {
+                tauri_api::pick_multiple_pdfs().await
+            };
             if picked.is_empty() {
                 return;
             }
@@ -210,6 +232,9 @@ pub fn PdfSpacesView(
             set_busy.set(false);
         });
     };
+
+    let handle_add_files = move |_| add_paths(false);
+    let handle_add_folder = move |_| add_paths(true);
 
     let handle_summarize_one = move |file_path: String, file_name: String| {
         let target_space_id = active_space_id.get_untracked();
@@ -386,6 +411,16 @@ pub fn PdfSpacesView(
                         >
                             {svg_icon(IC_FOLDER, 14, "currentColor")}
                             <span>{move || i18n.t("spaces.add_pdfs", "Add PDFs to Space")}</span>
+                        </button>
+                        <button
+                            type="button"
+                            class="btn"
+                            disabled=move || busy.get()
+                            on:click=handle_add_folder
+                            style="background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.28);color:#ffffff"
+                        >
+                            {svg_icon(IC_FOLDER, 14, "currentColor")}
+                            <span>{move || i18n.t("spaces.add_folder", "Add Folder")}</span>
                         </button>
                         <button
                             type="button"
@@ -638,6 +673,28 @@ pub fn PdfSpacesView(
                 </section>
             </Show>
 
+            <DocChat
+                conversation=Signal::derive(move || active_space.get().id)
+                paths=Signal::derive(move || {
+                    active_files.get().into_iter().map(|f| f.meta.file_path).collect()
+                })
+                names=Signal::derive(move || {
+                    active_files.get().into_iter().map(|f| f.meta.file_name).collect()
+                })
+                on_source=Callback::new(move |(path, _): (String, u32)| on_open_pdf.run(path))
+                title="Ask all files in this Space (AI)"
+            />
+
+            <Show when=move || chat_file.with(Option::is_some)>
+                <FileChatPanel
+                    conversation=Signal::derive(move || chat_file.get().unwrap_or_default().0)
+                    path=Signal::derive(move || chat_file.get().unwrap_or_default().0)
+                    name=Signal::derive(move || chat_file.get().unwrap_or_default().1)
+                    on_source=Callback::new(move |(path, _): (String, u32)| on_open_pdf.run(path))
+                    on_close=Callback::new(move |_| set_chat_file.set(None))
+                />
+            </Show>
+
             <section class="home-panel" style="margin-top:16px">
                 <div class="home-panel-header">
                     <div>
@@ -719,6 +776,8 @@ pub fn PdfSpacesView(
                                             format_bytes(f.meta.file_size_bytes)
                                         );
                                         let summary = f.summary;
+                                        let chat_target =
+                                            (f.meta.file_path.clone(), f.meta.file_name.clone());
 
                                         view! {
                                             <div class="space-file-card">
@@ -733,6 +792,14 @@ pub fn PdfSpacesView(
                                                         </div>
                                                     </div>
                                                     <div style="display:flex;gap:3px;flex-shrink:0">
+                                                        <button
+                                                            type="button"
+                                                            class="btn btn-sm"
+                                                            title="Ask AI about this file"
+                                                            on:click=move |_| set_chat_file.set(Some(chat_target.clone()))
+                                                        >
+                                                            "Chat"
+                                                        </button>
                                                         <button
                                                             type="button"
                                                             class="mini-btn"

@@ -6,6 +6,8 @@
   "common.done": "完了",
   "common.open": "開く",
   "common.undo": "元に戻す",
+  "dialog.quit.body": "未保存の変更があるドキュメントがあります。変更を破棄して終了しますか？",
+  "dialog.quit.discard": "破棄して終了",
   "dialog.unlock.body": "この PDF は暗号化されています。開くにはパスワードを入力してください。",
   "dialog.unlock.open": "ロック解除して開く",
   "dialog.unlock.status": "PDF を開くにはパスワードが必要です",

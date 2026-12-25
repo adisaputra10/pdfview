@@ -6,6 +6,8 @@
   "common.done": "Concluído",
   "common.open": "Abrir",
   "common.undo": "Desfazer",
+  "dialog.quit.body": "Alguns documentos têm alterações não salvas. Sair e descartá-las?",
+  "dialog.quit.discard": "Descartar e Sair",
   "dialog.unlock.body": "Este PDF está criptografado. Digite a senha para abri-lo.",
   "dialog.unlock.open": "Desbloquear e abrir",
   "dialog.unlock.status": "Senha necessária para abrir o PDF",
