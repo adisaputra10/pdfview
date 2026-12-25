@@ -48,8 +48,8 @@
   </header>
 
   <figure>
-    <img src="images/paperbat-studio.png" alt="Tampilan Document Studio dengan halaman PDF dan daftar alat">
-    <figcaption>Document Studio</figcaption>
+    <img src="images/pdfview-home.png" alt="Halaman awal pdfview dengan banner Post-Quantum Cryptography">
+    <figcaption>Halaman awal</figcaption>
   </figure>
 
   <section class="pqc" id="pqc">
@@ -60,6 +60,7 @@
       <li>Anda melindungi PDF dengan kunci publiknya. Hasilnya file <code>.pbq</code>.</li>
       <li>Penerima membukanya di pdfview dengan kunci privat.</li>
     </ol>
+    <figure><img src="images/pdfview-pqc.png" alt="Dialog Protect PDF (PQC) dengan sidik jari kunci penerima" loading="lazy"></figure>
     <p>Kunci atau password yang hilang tidak bisa dipulihkan. Implementasi ini belum diaudit pihak independen.</p>
   </section>
 
@@ -67,6 +68,7 @@
   <div class="grid">
     <div class="card"><h3>Sunting PDF</h3><p>Ubah teks dan gambar, gabungkan, pisahkan, susun halaman, isi formulir, dan redaksi.</p></div>
     <div class="card"><h3>Ekspor</h3><p>Ubah PDF ke Word, Markdown, HTML, PNG, atau JPEG.</p></div>
+    <div class="card"><h3>Tanda tangan</h3><p>Gambar atau ketik, simpan, dan pakai lagi. Ini tanda tangan gambar, bukan tanda tangan digital.</p></div>
     <div class="card"><h3>Proteksi AES-256</h3><p>Kunci PDF dengan password.</p></div>
     <div class="card"><h3>Chat AI (opsional)</h3><p>Tanya jawab per file atau banyak file, dengan Claude, Codex, atau server yang kompatibel dengan OpenAI. Teks dokumen dikirim ke layanan yang Anda pilih.</p></div>
     <div class="card"><h3>Bantuan riset</h3><p>Ringkas latar belakang, metode, hasil, dan gap penelitian, atau susun draf review literatur. Periksa lagi hasilnya.</p></div>
@@ -74,8 +76,11 @@
   </div>
 
   <h2>Tampilan lain</h2>
-  <figure><img src="images/paperbat-home.png" alt="Halaman awal" loading="lazy"><figcaption>Halaman awal</figcaption></figure>
-  <figure><img src="images/paperbat-organize.png" alt="Alat menyusun halaman" loading="lazy"><figcaption>Menyusun halaman</figcaption></figure>
+  <figure><img src="images/pdfview-studio.png" alt="Document Studio" loading="lazy"><figcaption>Document Studio</figcaption></figure>
+  <figure><img src="images/pdfview-chat.png" alt="Chat AI per file" loading="lazy"><figcaption>Chat AI per file</figcaption></figure>
+  <figure><img src="images/pdfview-signature.png" alt="Tanda tangan tersimpan" loading="lazy"><figcaption>Tanda tangan tersimpan</figcaption></figure>
+  <figure><img src="images/pdfview-organize.png" alt="Menyusun halaman" loading="lazy"><figcaption>Menyusun halaman</figcaption></figure>
+  <figure><img src="images/pdfview-alltools.png" alt="Semua alat" loading="lazy"><figcaption>Semua alat</figcaption></figure>
 
   <h2 id="pasang">Cara memasang</h2>
   <p>Belum ada installer siap unduh di repo ini, jadi aplikasi dibangun dari kode sumber. Perlu <a href="https://rustup.rs">Rust</a> dan, di Windows, Visual Studio Build Tools.</p>
